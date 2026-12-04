@@ -107,7 +107,8 @@ class TkinterWidgetEngine:
             return MISSING
         if prop.getter_kind is AccessorKind.TK_CONFIG:
             getter_name = prop.getter_name or "cget"
-            return getattr(mountable, getter_name)(prop.name)
+            # Keyword options are spelled ``from_`` in Python; Tk reads them as ``from``.
+            return getattr(mountable, getter_name)(prop.name.removesuffix("_"))
         if prop.getter_kind is AccessorKind.PYTHON_PROPERTY:
             return getattr(mountable, prop.getter_name or prop.name, MISSING)
         if prop.getter_kind is AccessorKind.METHOD:

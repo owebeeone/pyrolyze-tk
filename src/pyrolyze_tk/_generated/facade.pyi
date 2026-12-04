@@ -134,6 +134,7 @@ class TkinterUiLibrary:
         values: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
         value: Any | MissingType = MISSING,
     ) -> None:
         ...
@@ -712,6 +713,7 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
     ) -> None:
         ...
 
@@ -1505,6 +1507,7 @@ class TkinterUiLibrary:
         fg: Any | MissingType = MISSING,
         font: Any | MissingType = MISSING,
         foreground: Any | MissingType = MISSING,
+        from_: Any | MissingType = MISSING,
         highlightbackground: Any | MissingType = MISSING,
         highlightcolor: Any | MissingType = MISSING,
         highlightthickness: Any | MissingType = MISSING,
@@ -1584,6 +1587,7 @@ class TkinterUiLibrary:
         font: Any | MissingType = MISSING,
         foreground: Any | MissingType = MISSING,
         format: Any | MissingType = MISSING,
+        from_: Any | MissingType = MISSING,
         highlightbackground: Any | MissingType = MISSING,
         highlightcolor: Any | MissingType = MISSING,
         highlightthickness: Any | MissingType = MISSING,
@@ -1616,6 +1620,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
     ) -> None:
         ...
 
@@ -1650,8 +1655,6 @@ class TkinterUiLibrary:
         cursor: Any | MissingType = MISSING,
         image: Any | MissingType = MISSING,
         justify: Any | MissingType = MISSING,
-        offvalue: Any | MissingType = MISSING,
-        onvalue: Any | MissingType = MISSING,
         padding: Any | MissingType = MISSING,
         state: Any | MissingType = MISSING,
         style: Any | MissingType = MISSING,
@@ -1659,8 +1662,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         textvariable: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
-        variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        checked: bool | MissingType = MISSING,
     ) -> None:
         ...
 
@@ -1686,6 +1689,7 @@ class TkinterUiLibrary:
         validatecommand: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         ...
@@ -1795,6 +1799,7 @@ class TkinterUiLibrary:
         *,
         command: Any | MissingType = MISSING,
         cursor: Any | MissingType = MISSING,
+        from_: Any | MissingType = MISSING,
         length: Any | MissingType = MISSING,
         orient: Any | MissingType = MISSING,
         state: Any | MissingType = MISSING,
@@ -1833,6 +1838,7 @@ class TkinterUiLibrary:
         font: Any | MissingType = MISSING,
         foreground: Any | MissingType = MISSING,
         format: Any | MissingType = MISSING,
+        from_: Any | MissingType = MISSING,
         increment: Any | MissingType = MISSING,
         invalidcommand: Any | MissingType = MISSING,
         justify: Any | MissingType = MISSING,

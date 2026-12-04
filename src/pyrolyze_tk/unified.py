@@ -66,7 +66,6 @@ class TkUnifiedNativeLibrary(UnifiedNativeLibrary):
             "from_": lo,
             "to": hi,
             "increment": step,
-            "format": "%.6g",
             "text": str(value),
             **props,
         }

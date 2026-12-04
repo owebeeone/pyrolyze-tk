@@ -50,7 +50,7 @@ class TkinterUiLibrary:
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
         'Combobox': UiWidgetSpec(
             kind="Combobox",
-            mounted_type_name="tkinter.ttk.Combobox",
+            mounted_type_name="pyrolyze_tk.value_widgets.ValueCombobox",
             constructor_params=frozendict({
                 "master": UiParamSpec(name="master", annotation=None, default_repr='None'),
             }),
@@ -77,6 +77,7 @@ class TkinterUiLibrary:
                 "values": UiPropSpec(name="values", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "text": UiPropSpec(name="text", annotation=TypeRef(expr='str'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_text', getter_kind=AccessorKind.METHOD, getter_name='get_text', affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -286,6 +287,7 @@ class TkinterUiLibrary:
         values: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
         value: Any | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
@@ -312,6 +314,7 @@ class TkinterUiLibrary:
             values=values,
             width=width,
             xscrollcommand=xscrollcommand,
+            text=text,
             value=value,
         )
 
@@ -410,4 +413,4 @@ class TkinterUiLibrary:
             width=width,
         )
 
-GENERATION = '8c4455212261e06ca5ca7fbd9961384c9702ac4fe65ccefabb5dd8135d9fb826'
+GENERATION = '38479fba7e2065206201c8535b880d0df0b0ebc44b2750a4d12d380ede0fc75c'

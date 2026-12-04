@@ -142,7 +142,7 @@ class TkinterUiLibrary:
         ),
         'ttk_Checkbutton': UiWidgetSpec(
             kind="ttk_Checkbutton",
-            mounted_type_name="tkinter.ttk.Checkbutton",
+            mounted_type_name="pyrolyze_tk.value_widgets.ValueCheckbutton",
             constructor_params=frozendict({
                 "master": UiParamSpec(name="master", annotation=None, default_repr='None'),
             }),
@@ -153,8 +153,6 @@ class TkinterUiLibrary:
                 "cursor": UiPropSpec(name="cursor", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "image": UiPropSpec(name="image", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "justify": UiPropSpec(name="justify", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
-                "offvalue": UiPropSpec(name="offvalue", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
-                "onvalue": UiPropSpec(name="onvalue", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "padding": UiPropSpec(name="padding", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "state": UiPropSpec(name="state", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "style": UiPropSpec(name="style", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
@@ -162,8 +160,8 @@ class TkinterUiLibrary:
                 "text": UiPropSpec(name="text", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "textvariable": UiPropSpec(name="textvariable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "underline": UiPropSpec(name="underline", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
-                "variable": UiPropSpec(name="variable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "checked": UiPropSpec(name="checked", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_checked', getter_kind=AccessorKind.METHOD, getter_name='get_checked', affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -177,7 +175,7 @@ class TkinterUiLibrary:
         ),
         'ttk_Entry': UiWidgetSpec(
             kind="ttk_Entry",
-            mounted_type_name="tkinter.ttk.Entry",
+            mounted_type_name="pyrolyze_tk.value_widgets.ValueEntry",
             constructor_params=frozendict({
                 "master": UiParamSpec(name="master", annotation=None, default_repr='None'),
                 "widget": UiParamSpec(name="widget", annotation=None, default_repr='None'),
@@ -201,6 +199,7 @@ class TkinterUiLibrary:
                 "validatecommand": UiPropSpec(name="validatecommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "text": UiPropSpec(name="text", annotation=TypeRef(expr='str'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_text', getter_kind=AccessorKind.METHOD, getter_name='get_text', affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -332,8 +331,6 @@ class TkinterUiLibrary:
         cursor: Any | MissingType = MISSING,
         image: Any | MissingType = MISSING,
         justify: Any | MissingType = MISSING,
-        offvalue: Any | MissingType = MISSING,
-        onvalue: Any | MissingType = MISSING,
         padding: Any | MissingType = MISSING,
         state: Any | MissingType = MISSING,
         style: Any | MissingType = MISSING,
@@ -341,8 +338,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         textvariable: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
-        variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        checked: bool | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Checkbutton",
@@ -352,8 +349,6 @@ class TkinterUiLibrary:
             cursor=cursor,
             image=image,
             justify=justify,
-            offvalue=offvalue,
-            onvalue=onvalue,
             padding=padding,
             state=state,
             style=style,
@@ -361,8 +356,8 @@ class TkinterUiLibrary:
             text=text,
             textvariable=textvariable,
             underline=underline,
-            variable=variable,
             width=width,
+            checked=checked,
         )
 
     @classmethod
@@ -389,6 +384,7 @@ class TkinterUiLibrary:
         validatecommand: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
@@ -411,7 +407,8 @@ class TkinterUiLibrary:
             validatecommand=validatecommand,
             width=width,
             xscrollcommand=xscrollcommand,
+            text=text,
             on_key_release=on_key_release,
         )
 
-GENERATION = '8c4455212261e06ca5ca7fbd9961384c9702ac4fe65ccefabb5dd8135d9fb826'
+GENERATION = '38479fba7e2065206201c8535b880d0df0b0ebc44b2750a4d12d380ede0fc75c'

@@ -5,17 +5,44 @@ from __future__ import annotations
 from frozendict import frozendict
 
 from pyrolyze.backends.model import (
+    AccessorKind,
     EventPayloadPolicy,
     MountReplayKind,
+    PropMode,
+    TypeRef,
     UiEventLearning,
     UiMountPointLearning,
     UiPropLearning,
+    UiPropSpec,
     UiWidgetLearning,
 )
 
 
 def _hidden_props(*names: str) -> frozendict[str, UiPropLearning]:
     return frozendict({name: UiPropLearning(public=False) for name in names})
+
+
+_VALUE_WIDGETS = "pyrolyze_tk.value_widgets"
+
+
+def _value_prop(name: str, annotation: str, accessor: str) -> frozendict[str, UiPropSpec]:
+    """A plain value prop applied through ``set_<accessor>`` / ``get_<accessor>`` on a value widget."""
+    return frozendict(
+        {
+            name: UiPropSpec(
+                name=name,
+                annotation=TypeRef(annotation),
+                mode=PropMode.CREATE_UPDATE,
+                setter_kind=AccessorKind.METHOD,
+                setter_name=f"set_{accessor}",
+                getter_kind=AccessorKind.METHOD,
+                getter_name=f"get_{accessor}",
+            )
+        }
+    )
+
+
+_TEXT_VALUE = _value_prop("text", "str", "text")
 
 
 LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
@@ -54,6 +81,8 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             ),
         ),
         "tkinter.ttk:Entry": UiWidgetLearning(
+            mounted_type_name=f"{_VALUE_WIDGETS}.ValueEntry",
+            extra_props=_TEXT_VALUE,
             prop_learnings=_hidden_props("master", "widget"),
             event_learnings=frozendict(
                 {
@@ -107,6 +136,24 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
                     )
                 }
             ),
+        ),
+        "tkinter.ttk:Combobox": UiWidgetLearning(
+            mounted_type_name=f"{_VALUE_WIDGETS}.ValueCombobox",
+            extra_props=_TEXT_VALUE,
+        ),
+        "tkinter:Spinbox": UiWidgetLearning(
+            mounted_type_name=f"{_VALUE_WIDGETS}.ValueSpinbox",
+            extra_props=_TEXT_VALUE,
+        ),
+        "tkinter:Text": UiWidgetLearning(
+            mounted_type_name=f"{_VALUE_WIDGETS}.ValueText",
+            extra_props=_TEXT_VALUE,
+        ),
+        "tkinter.ttk:Checkbutton": UiWidgetLearning(
+            mounted_type_name=f"{_VALUE_WIDGETS}.ValueCheckbutton",
+            # The value widget owns the variable; ``checked`` replaces these.
+            prop_learnings=_hidden_props("variable", "onvalue", "offvalue"),
+            extra_props=_value_prop("checked", "bool", "checked"),
         ),
         "tkinter.ttk:Notebook": UiWidgetLearning(
             prop_learnings=_hidden_props("master"),

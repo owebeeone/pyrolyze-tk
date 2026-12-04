@@ -100,7 +100,7 @@ class TkinterUiLibrary:
         ),
         'tkinter_Spinbox': UiWidgetSpec(
             kind="tkinter_Spinbox",
-            mounted_type_name="tkinter.Spinbox",
+            mounted_type_name="pyrolyze_tk.value_widgets.ValueSpinbox",
             constructor_params=frozendict({
                 "master": UiParamSpec(name="master", annotation=None, default_repr='None'),
                 "cnf": UiParamSpec(name="cnf", annotation=None, default_repr='{}'),
@@ -126,6 +126,7 @@ class TkinterUiLibrary:
                 "font": UiPropSpec(name="font", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "foreground": UiPropSpec(name="foreground", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "format": UiPropSpec(name="format", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "from_": UiPropSpec(name="from_", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "highlightbackground": UiPropSpec(name="highlightbackground", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "highlightcolor": UiPropSpec(name="highlightcolor", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "highlightthickness": UiPropSpec(name="highlightthickness", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
@@ -158,6 +159,7 @@ class TkinterUiLibrary:
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "wrap": UiPropSpec(name="wrap", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "text": UiPropSpec(name="text", annotation=TypeRef(expr='str'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_text', getter_kind=AccessorKind.METHOD, getter_name='get_text', affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -267,6 +269,7 @@ class TkinterUiLibrary:
         font: Any | MissingType = MISSING,
         foreground: Any | MissingType = MISSING,
         format: Any | MissingType = MISSING,
+        from_: Any | MissingType = MISSING,
         highlightbackground: Any | MissingType = MISSING,
         highlightcolor: Any | MissingType = MISSING,
         highlightthickness: Any | MissingType = MISSING,
@@ -299,6 +302,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        text: str | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Spinbox",
@@ -322,6 +326,7 @@ class TkinterUiLibrary:
             font=font,
             foreground=foreground,
             format=format,
+            from_=from_,
             highlightbackground=highlightbackground,
             highlightcolor=highlightcolor,
             highlightthickness=highlightthickness,
@@ -354,6 +359,7 @@ class TkinterUiLibrary:
             width=width,
             wrap=wrap,
             xscrollcommand=xscrollcommand,
+            text=text,
         )
 
-GENERATION = '8c4455212261e06ca5ca7fbd9961384c9702ac4fe65ccefabb5dd8135d9fb826'
+GENERATION = '38479fba7e2065206201c8535b880d0df0b0ebc44b2750a4d12d380ede0fc75c'
