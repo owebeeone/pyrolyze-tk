@@ -156,9 +156,11 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             extra_props=_value_prop("checked", "bool", "checked"),
         ),
         "tkinter.ttk:Notebook": UiWidgetLearning(
+            mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedNotebook",
             prop_learnings=_hidden_props("master"),
         ),
         "tkinter.ttk:Panedwindow": UiWidgetLearning(
+            mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedPanedwindow",
             prop_learnings=_hidden_props("master"),
         ),
     }

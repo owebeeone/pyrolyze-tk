@@ -50,7 +50,7 @@ class TkinterUiLibrary:
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
         'Panedwindow': UiWidgetSpec(
             kind="Panedwindow",
-            mounted_type_name="tkinter.ttk.Panedwindow",
+            mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedPanedwindow",
             constructor_params=frozendict({
                 "master": UiParamSpec(name="master", annotation=None, default_repr='None'),
             }),
@@ -288,4 +288,4 @@ class TkinterUiLibrary:
             takefocus=takefocus,
         )
 
-GENERATION = '38479fba7e2065206201c8535b880d0df0b0ebc44b2750a4d12d380ede0fc75c'
+GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
