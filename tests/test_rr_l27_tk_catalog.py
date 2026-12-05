@@ -5,9 +5,12 @@ from __future__ import annotations
 import json
 import platform
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
+import pyrolyze
 import pyrolyze_tk
 from pyrolyze_tk._generated.index import ENTRIES
 
@@ -42,41 +45,44 @@ def test_inventory_records_generating_versions() -> None:
     assert set(generated_with) == {"python", "tk"}
 
 
-def test_catalog_regenerates_from_discovery() -> None:
+def _files(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+
+
+def test_catalog_regenerates_from_discovery(tmp_path: Path) -> None:
     """The committed catalog is exactly what ``--regenerate`` emits from it.
 
-    Discovery reads Python signatures, so this only holds on the Python minor
-    version that generated the catalog.
+    The generator lives in the ``pyrolyze`` checkout's ``pyrolyze_tools/``
+    (CRUFT-22), so this runs its Tk command from there; it is skipped when
+    ``pyrolyze`` is not installed from a checkout. Discovery reads Python
+    signatures, so this only holds on the Python minor version that generated
+    the catalog, and ``generated_with`` is compared by key only.
     """
     generated_with = _inventory()["generated_with"]
     assert isinstance(generated_with, dict)
     recorded = str(generated_with["python"]).split(".")[:2]
     if platform.python_version_tuple()[:2] != tuple(recorded):
         pytest.skip(f"catalog generated on Python {generated_with['python']}")
-    command = pytest.importorskip("pyrolyze_tools.generate_grouped_native_command")
-    from pyrolyze_tools.generate_grouped_native_library import generate_grouped_library_sources
-    from pyrolyze_tools.generate_semantic_library import (
-        apply_learnings,
-        discover_widget_classes,
-        load_learnings,
-    )
-    from pyrolyze_tools.preserve_native_catalog import catalog_kind_names, catalog_source_from_groups
+    core = Path(pyrolyze.__file__).resolve().parents[2]
+    if not (core / "pyrolyze_tools" / "generate_grouped_tk_library.py").is_file():
+        pytest.skip("the pyrolyze generator checkout is not available")
 
-    widgets = apply_learnings(discover_widget_classes("tkinter"), load_learnings("tkinter"))
-    sources = generate_grouped_library_sources(
-        "tkinter",
-        widgets,
-        families={widget.public_name: widget.module_name for widget in widgets},
-        maximum_kinds=4,
-        pinned_kinds=catalog_kind_names(catalog_source_from_groups(GENERATED)),
-        environment=generated_with,
+    staging = tmp_path / "tk"
+    subprocess.run(
+        [sys.executable, "-m", "pyrolyze_tools.generate_grouped_tk_library",
+         "--maximum-kinds", "4", "--staging-dir", str(staging),
+         "--accepted-catalog", str(GENERATED), "--regenerate"],
+        cwd=core, check=True,
     )
-    assert command.generation_environment("tkinter").keys() == generated_with.keys()
-    assert sorted(sources) == sorted(
-        path.relative_to(GENERATED).as_posix()
-        for path in GENERATED.rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts
-    )
-    stale = [name for name, source in sources.items()
-             if (GENERATED / name).read_text(encoding="utf-8") != source]
+    expected, actual = _files(GENERATED), _files(staging)
+    assert sorted(actual) == sorted(expected)
+    expected_inventory = json.loads(expected.pop("inventory.json"))
+    actual_inventory = json.loads(actual.pop("inventory.json"))
+    assert actual_inventory.pop("generated_with").keys() == expected_inventory.pop("generated_with").keys()
+    assert actual_inventory == expected_inventory
+    stale = [name for name, payload in actual.items() if expected[name] != payload]
     assert not stale, f"regenerate the Tk catalog; stale: {stale}"
