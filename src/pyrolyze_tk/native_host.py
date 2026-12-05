@@ -100,7 +100,7 @@ def reconcile_window_content(
 ) -> MountedWidgetNode:
     if len(elements) != 1:
         raise ValueError(
-            "pyrolyze_native_tkinter requires exactly one root UIElement; "
+            "pyrolyze_tk.native_host requires exactly one root UIElement; "
             f"received {len(elements)}"
         )
     element = _with_host_master(host, elements[0])
