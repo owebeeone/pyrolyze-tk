@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("tkinter")
 pytest.importorskip("tkinter.ttk")
 
+import tkinter
 from tkinter import ttk
 
 
@@ -17,6 +18,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES_ROOT = REPO_ROOT / "examples"
 GRID_APP_PATH = EXAMPLES_ROOT / "grid_app_tkinter.py"
 RUNNER_PATH = EXAMPLES_ROOT / "run_grid_app_tkinter.py"
+
+
+def _build_host(build_app_host):
+    try:
+        return build_app_host()
+    except tkinter.TclError as exc:
+        pytest.skip(f"Tk root unavailable: {exc}")
 
 
 def _walk_widgets(widget):
@@ -76,7 +84,7 @@ def test_native_tkinter_grid_app_example_mounts_and_rerenders() -> None:
 
     namespace = run_path(str(RUNNER_PATH))
     build_app_host = namespace["build_app_host"]
-    host, ctx = build_app_host()
+    host, ctx = _build_host(build_app_host)
 
     try:
         assert isinstance(host.root_widget, ttk.Frame)
@@ -140,7 +148,7 @@ def test_native_tkinter_grid_app_example_mounts_and_rerenders() -> None:
 def test_native_tkinter_grid_app_large_layout_toggle_stays_within_time_budget() -> None:
     namespace = run_path(str(RUNNER_PATH))
     build_app_host = namespace["build_app_host"]
-    host, ctx = build_app_host()
+    host, ctx = _build_host(build_app_host)
 
     try:
         _pump_events(host.root)
