@@ -6,12 +6,36 @@ backend-path = ["."]
 [project]
 name = "pyrolyze-tk"
 version = "0.1.0rc2"
-description = "Pyrolyze tk backend"
+description = "Tk (tkinter and ttk) backend for the PyRolyze reactive UI framework"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
 license-files = ["LICENSE"]
+authors = [
+    { name = "Gianni Mariani", email = "gianni@mariani.ws" },
+]
+keywords = ["pyrolyze", "tk", "tkinter", "ttk", "gui", "reactive", "ui"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: User Interfaces",
+    "Typing :: Typed",
+]
 requires-python = ">=3.12"
-dependencies = ["pyrolyze>=0.1.0rc3,<0.2"]
+# frozendict is imported directly by the generated catalog and learnings.py.
+dependencies = ["pyrolyze>=0.1.0rc3,<0.2", "frozendict>=2,<3"]
+
+[project.urls]
+Homepage = "https://github.com/owebeeone/pyrolyze-tk"
+Documentation = "https://github.com/owebeeone/pyrolyze/tree/main/docs/user"
+Source = "https://github.com/owebeeone/pyrolyze-tk"
+"Bug Tracker" = "https://github.com/owebeeone/pyrolyze-tk/issues"
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
