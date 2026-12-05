@@ -34,11 +34,6 @@ def test_notebook_tab_mount_declares_text_param() -> None:
     )
 
 
-@pytest.mark.xfail(
-    reason="needs the core ordered mount to pass non-keyed mount values to add/insert "
-    "(lane L25 in pyrolyze)",
-    strict=False,
-)
 def test_tab_text_titles_mounted_tabs() -> None:
     from pyrolyze_tk.native_host import create_host, reconcile_window_content
 
