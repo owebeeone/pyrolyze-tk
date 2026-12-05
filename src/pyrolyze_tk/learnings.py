@@ -11,6 +11,7 @@ from pyrolyze.backends.model import (
     PropMode,
     TypeRef,
     UiEventLearning,
+    UiMountParamLearning,
     UiMountPointLearning,
     UiPropLearning,
     UiPropSpec,
@@ -160,9 +161,31 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
         "tkinter.scrolledtext:ScrolledText": UiWidgetLearning(
             public_name="CScrolledtextScrolledText",
         ),
+        "tkinter.ttk:Radiobutton": UiWidgetLearning(
+            mounted_type_name=f"{_VALUE_WIDGETS}.ValueRadiobutton",
+            # ``variable`` and ``value`` stay public: an author variable groups buttons.
+            extra_props=_value_prop("checked", "bool", "checked"),
+        ),
         "tkinter.ttk:Notebook": UiWidgetLearning(
             mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedNotebook",
             prop_learnings=_hidden_props("master"),
+            mount_point_learnings=frozendict(
+                {
+                    "tab": UiMountPointLearning(
+                        default_child=True,
+                        default_attach_rank=0,
+                        # Tab title, passed to ``add``/``insert`` as a tab option.
+                        param_learnings=frozendict(
+                            {
+                                "text": UiMountParamLearning(
+                                    annotation=TypeRef("str | None"),
+                                    default_repr="None",
+                                )
+                            }
+                        ),
+                    )
+                }
+            ),
         ),
         "tkinter.ttk:Panedwindow": UiWidgetLearning(
             mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedPanedwindow",

@@ -1057,6 +1057,7 @@ class TkinterUiLibrary:
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        checked: bool | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod

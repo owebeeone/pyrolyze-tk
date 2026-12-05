@@ -108,9 +108,8 @@ class TkUnifiedNativeLibrary(UnifiedNativeLibrary):
         return UIElement(kind="Notebook", props=dict(props))
 
     def radio_button(self, *, text: str = "", checked: bool = False, **props: Any) -> UIElement:
-        merged = {"text": text, "value": text, **props}
-        if checked:
-            merged["state"] = "selected"
+        # ``checked`` is ValueRadiobutton's method-backed prop; ttk ignores state="selected".
+        merged = {"text": text, "value": text, "checked": bool(checked), **props}
         return UIElement(kind="ttk_Radiobutton", props=merged)
 
     def text_area(self, *, text: str = "", read_only: bool = False, **props: Any) -> UIElement:
@@ -123,8 +122,10 @@ class TkUnifiedNativeLibrary(UnifiedNativeLibrary):
         return UIElement(kind="ttk_Label", props=merged)
 
     def menu_bar(self, **props: Any) -> UIElement:
-        merged: dict[str, Any] = {"tearoff": 0, **props}
-        return UIElement(kind="Menu", props=merged)
+        raise NotImplementedError(
+            "TkUx.menu_bar() is not supported by pyrolyze-tk 0.1.0: a tkinter Menu has no "
+            "mount point for content"
+        )
 
     def tool_bar(self, *, title: str = "", **props: Any) -> UIElement:
         _ = title
@@ -137,8 +138,10 @@ class TkUnifiedNativeLibrary(UnifiedNativeLibrary):
         return UIElement(kind="Separator", props=merged)
 
     def scroll_panel(self, **props: Any) -> UIElement:
-        merged: dict[str, Any] = {"width": 240, "height": 160, "background": "white", **props}
-        return UIElement(kind="Canvas", props=merged)
+        raise NotImplementedError(
+            "TkUx.scroll_panel() is not supported by pyrolyze-tk 0.1.0: a tkinter Canvas has "
+            "no mount point for content"
+        )
 
     def spacer(self, *, width: int = 0, height: int = 0, **props: Any) -> UIElement:
         merged: dict[str, Any] = dict(props)

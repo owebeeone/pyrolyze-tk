@@ -50,7 +50,7 @@ class TkinterUiLibrary:
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
         "ttk_Radiobutton": UiWidgetSpec(
             kind="ttk_Radiobutton",
-            mounted_type_name="tkinter.ttk.Radiobutton",
+            mounted_type_name="pyrolyze_tk.value_widgets.ValueRadiobutton",
             constructor_params=frozendict({
                 "master": UiParamSpec(name="master", annotation=None, default_repr='None'),
             }),
@@ -71,6 +71,7 @@ class TkinterUiLibrary:
                 "value": UiPropSpec(name="value", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "variable": UiPropSpec(name="variable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "checked": UiPropSpec(name="checked", annotation=TypeRef(expr='bool'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_checked', getter_kind=AccessorKind.METHOD, getter_name='get_checked', affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -249,6 +250,7 @@ class TkinterUiLibrary:
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        checked: bool | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Radiobutton",
@@ -268,6 +270,7 @@ class TkinterUiLibrary:
             value=value,
             variable=variable,
             width=width,
+            checked=checked,
         )
 
     @classmethod
@@ -397,4 +400,4 @@ class TkinterUiLibrary:
             value=value,
         )
 
-GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'
+GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'

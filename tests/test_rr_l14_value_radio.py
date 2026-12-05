@@ -1,22 +1,17 @@
 """TK-2: a radio button whose selection follows a plain ``checked`` prop.
 
-The shipped catalog still mounts ``ttk_Radiobutton`` as ``tkinter.ttk.Radiobutton``
-without a ``checked`` prop; ``_value_radio_specs`` applies the catalog change that
-lane L27 regenerates (value-widget type plus a method-backed ``checked`` prop), so
-these tests pin the widget's behaviour through the engine ahead of that change.
+The catalog mounts ``ttk_Radiobutton`` as ``ValueRadiobutton`` with a
+method-backed ``checked`` prop (lane L27); ``variable`` and ``value`` stay public.
 """
 
 from __future__ import annotations
 
-import dataclasses
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
 
 tkinter = pytest.importorskip("tkinter")
-
-from frozendict import frozendict
 
 from pyrolyze.api import UIElement
 from pyrolyze.backends.model import AccessorKind, PropMode, TypeRef, UiPropSpec
@@ -25,10 +20,8 @@ from pyrolyze_tk.generated_library import TkinterUiLibrary
 from pyrolyze_tk.value_widgets import ValueRadiobutton
 
 
-def _value_radio_specs() -> dict[str, Any]:
-    specs = dict(TkinterUiLibrary.WIDGET_SPECS)
-    radio = specs["ttk_Radiobutton"]
-    checked = UiPropSpec(
+def _expected_checked_prop() -> UiPropSpec:
+    return UiPropSpec(
         name="checked",
         annotation=TypeRef("bool"),
         mode=PropMode.CREATE_UPDATE,
@@ -37,12 +30,13 @@ def _value_radio_specs() -> dict[str, Any]:
         getter_kind=AccessorKind.METHOD,
         getter_name="get_checked",
     )
-    specs["ttk_Radiobutton"] = dataclasses.replace(
-        radio,
-        mounted_type_name="pyrolyze_tk.value_widgets.ValueRadiobutton",
-        props=frozendict({**radio.props, "checked": checked}),
-    )
-    return specs
+
+
+def test_catalog_mounts_value_radio_with_checked_prop() -> None:
+    radio = TkinterUiLibrary.WIDGET_SPECS["ttk_Radiobutton"]
+    assert radio.mounted_type_name == "pyrolyze_tk.value_widgets.ValueRadiobutton"
+    assert radio.props["checked"] == _expected_checked_prop()
+    assert {"variable", "value"} <= set(radio.props) | set(radio.constructor_params)
 
 
 @pytest.fixture
@@ -60,7 +54,7 @@ def root() -> Iterator[Any]:
 
 @pytest.fixture
 def engine(root: Any) -> TkinterWidgetEngine:
-    return TkinterWidgetEngine(_value_radio_specs())
+    return TkinterWidgetEngine(dict(TkinterUiLibrary.WIDGET_SPECS))
 
 
 def _mount(engine: TkinterWidgetEngine, slot: str, **props: Any) -> MountedWidgetNode:
