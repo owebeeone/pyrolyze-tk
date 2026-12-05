@@ -8,7 +8,34 @@ from typing import Any, Sequence
 from pyrolyze.api import UIElement
 from pyrolyze_tk.engine import MountedWidgetNode, TkinterWidgetEngine
 from pyrolyze_tk.generated_library import TkinterUiLibrary
-from pyrolyze_tk.legacy_host import _create_tk_root
+
+
+# Define ``::tk::ScalingPct`` when the Tcl/Tk build lacks it, before ``loadtk``
+# runs the Tk library scripts.
+_TK_SCALING_SHIM = """
+namespace eval ::tk {}
+if {[llength [info commands ::tk::ScalingPct]] == 0} {
+    proc ::tk::ScalingPct {} { return 100 }
+}
+"""
+
+
+def _create_tk_root(tk: Any | None = None) -> Any:
+    """Create a withdrawn ``Tk`` root with the scaling shim installed."""
+    if tk is None:
+        import tkinter as tk
+    root = tk.Tk(useTk=False)
+    try:
+        root.tk.eval(_TK_SCALING_SHIM)
+        root.loadtk()
+        root.withdraw()
+        return root
+    except Exception:
+        try:
+            root.destroy()
+        except Exception:
+            pass
+        raise
 
 
 @dataclass(slots=True)
