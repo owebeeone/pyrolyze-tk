@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Sequence
 
 from pyrolyze.api import UIElement
@@ -56,6 +56,17 @@ def create_host(title: str = "PyRolyze tkinter") -> NativeTkinterHost:
     )
 
 
+def _with_host_master(host: NativeTkinterHost, element: UIElement) -> UIElement:
+    """Parent the root element on ``host.root`` unless the author chose a master.
+
+    Without this the widget is created against ``tkinter._default_root``, i.e.
+    whichever ``Tk()`` exists first, so a second host renders into another window.
+    """
+    if "master" in element.props:
+        return element
+    return replace(element, props={**element.props, "master": host.root})
+
+
 def reconcile_window_content(
     host: NativeTkinterHost,
     elements: Sequence[UIElement],
@@ -65,7 +76,7 @@ def reconcile_window_content(
             "pyrolyze_native_tkinter requires exactly one root UIElement; "
             f"received {len(elements)}"
         )
-    (element,) = elements
+    element = _with_host_master(host, elements[0])
     previous_widget = host.root_widget
     if host.root_node is None:
         host.root_node = host.engine.mount(
