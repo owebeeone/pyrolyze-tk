@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'tkinter_Frame': UiWidgetSpec(
+        "tkinter_Frame": UiWidgetSpec(
             kind="tkinter_Frame",
             mounted_type_name="tkinter.Frame",
             constructor_params=frozendict({
@@ -128,7 +128,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_Label': UiWidgetSpec(
+        "tkinter_Label": UiWidgetSpec(
             kind="tkinter_Label",
             mounted_type_name="tkinter.Label",
             constructor_params=frozendict({
@@ -179,7 +179,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_LabelFrame': UiWidgetSpec(
+        "tkinter_LabelFrame": UiWidgetSpec(
             kind="tkinter_LabelFrame",
             mounted_type_name="tkinter.LabelFrame",
             constructor_params=frozendict({
@@ -264,7 +264,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_Menubutton': UiWidgetSpec(
+        "tkinter_Menubutton": UiWidgetSpec(
             kind="tkinter_Menubutton",
             mounted_type_name="tkinter.Menubutton",
             constructor_params=frozendict({
@@ -596,4 +596,4 @@ class TkinterUiLibrary:
             wraplength=wraplength,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'ttk_Radiobutton': UiWidgetSpec(
+        "ttk_Radiobutton": UiWidgetSpec(
             kind="ttk_Radiobutton",
             mounted_type_name="tkinter.ttk.Radiobutton",
             constructor_params=frozendict({
@@ -82,7 +82,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Scale': UiWidgetSpec(
+        "ttk_Scale": UiWidgetSpec(
             kind="ttk_Scale",
             mounted_type_name="tkinter.ttk.Scale",
             constructor_params=frozendict({
@@ -122,7 +122,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Scrollbar': UiWidgetSpec(
+        "ttk_Scrollbar": UiWidgetSpec(
             kind="ttk_Scrollbar",
             mounted_type_name="tkinter.ttk.Scrollbar",
             constructor_params=frozendict({
@@ -135,6 +135,8 @@ class TkinterUiLibrary:
                 "orient": UiPropSpec(name="orient", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "style": UiPropSpec(name="style", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "takefocus": UiPropSpec(name="takefocus", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "first": UiPropSpec(name="first", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "last": UiPropSpec(name="last", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -157,7 +159,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Spinbox': UiWidgetSpec(
+        "ttk_Spinbox": UiWidgetSpec(
             kind="ttk_Spinbox",
             mounted_type_name="tkinter.ttk.Spinbox",
             constructor_params=frozendict({
@@ -190,6 +192,7 @@ class TkinterUiLibrary:
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "wrap": UiPropSpec(name="wrap", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "value": UiPropSpec(name="value", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -394,4 +397,4 @@ class TkinterUiLibrary:
             value=value,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

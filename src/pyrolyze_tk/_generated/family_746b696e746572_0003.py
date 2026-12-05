@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'tkinter_OptionMenu': UiWidgetSpec(
+        "tkinter_OptionMenu": UiWidgetSpec(
             kind="tkinter_OptionMenu",
             mounted_type_name="tkinter.OptionMenu",
             constructor_params=frozendict({
@@ -71,7 +71,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_PanedWindow': UiWidgetSpec(
+        "tkinter_PanedWindow": UiWidgetSpec(
             kind="tkinter_PanedWindow",
             mounted_type_name="tkinter.PanedWindow",
             constructor_params=frozendict({
@@ -125,7 +125,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=('pane',),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_Radiobutton': UiWidgetSpec(
+        "tkinter_Radiobutton": UiWidgetSpec(
             kind="tkinter_Radiobutton",
             mounted_type_name="tkinter.Radiobutton",
             constructor_params=frozendict({
@@ -186,7 +186,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_Scale': UiWidgetSpec(
+        "tkinter_Scale": UiWidgetSpec(
             kind="tkinter_Scale",
             mounted_type_name="tkinter.Scale",
             constructor_params=frozendict({
@@ -229,6 +229,7 @@ class TkinterUiLibrary:
                 "troughcolor": UiPropSpec(name="troughcolor", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "variable": UiPropSpec(name="variable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "value": UiPropSpec(name="value", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -508,4 +509,4 @@ class TkinterUiLibrary:
             value=value,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

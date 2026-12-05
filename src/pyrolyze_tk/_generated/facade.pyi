@@ -16,39 +16,6 @@ class TkinterUiLibrary:
         tab = MountSelector.named("tab")
 
     @classmethod
-    def CBalloon(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CButtonBox(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CCObjView(
-        cls,
-        master = None,
-        widgetName = None,
-        static_options = None,
-        cnf = {},
-        kw = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
     def CCanvas(
         cls,
         master = None,
@@ -83,30 +50,7 @@ class TkinterUiLibrary:
         xscrollincrement: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         yscrollincrement: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CCheckList(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-        entrypath: Any | MissingType = MISSING,
-        mode: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CComboBox(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CCombobox(
@@ -136,169 +80,14 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
         value: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CControl(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CDialog(
         cls,
         master = None,
         cnf = {},
-    ) -> None:
-        ...
-
-    @classmethod
-    def CDialogShell(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CDirList(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CDirSelectBox(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CDirSelectDialog(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CDirTree(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CExFileSelectBox(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CExFileSelectDialog(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CFileEntry(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CFileSelectBox(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CFileSelectDialog(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CGrid(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        x: Any | MissingType = MISSING,
-        y: Any | MissingType = MISSING,
-        itemtype: Any | MissingType = MISSING,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CHList(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CInputOnly(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CLabelEntry(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CLabeledScale(
@@ -316,8 +105,7 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CLabelframe(
@@ -336,18 +124,7 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CListNoteBook(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CListbox(
@@ -383,8 +160,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CMenu(
@@ -411,8 +187,7 @@ class TkinterUiLibrary:
         tearoffcommand: Any | MissingType = MISSING,
         title: Any | MissingType = MISSING,
         type: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CMessage(
@@ -441,41 +216,7 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         textvariable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CMeter(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CNoteBook(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CNoteBookFrame(
-        cls,
-        master = None,
-        widgetName = None,
-        static_options = None,
-        cnf = {},
-        kw = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CNotebook(
@@ -487,8 +228,7 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CPanedwindow(
@@ -500,18 +240,7 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CPopupMenu(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CProgressbar(
@@ -534,81 +263,7 @@ class TkinterUiLibrary:
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CResizeHandle(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CScrolledGrid(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        x: Any | MissingType = MISSING,
-        y: Any | MissingType = MISSING,
-        itemtype: Any | MissingType = MISSING,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CScrolledHList(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CScrolledListBox(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CScrolledTList(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CScrolledWindow(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CSelect(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CSeparator(
@@ -619,18 +274,7 @@ class TkinterUiLibrary:
         orient: Any | MissingType = MISSING,
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CShell(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CSizegrip(
@@ -640,28 +284,7 @@ class TkinterUiLibrary:
         cursor: Any | MissingType = MISSING,
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CStdButtonBox(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTList(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CText(
@@ -714,45 +337,7 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTixSubWidget(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        check_intermediate = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTixWidget(
-        cls,
-        master = None,
-        widgetName = None,
-        static_options = None,
-        cnf = {},
-        kw = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTree(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-        entrypath: Any | MissingType = MISSING,
-        mode: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTreeview(
@@ -778,263 +363,7 @@ class TkinterUiLibrary:
         column: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         _children: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyButton(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyCheckbutton(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyComboBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyDirList(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyDirSelectBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyEntry(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyExFileSelectBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyFileComboBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyFileSelectBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyFrame(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyHList(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyLabel(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyListbox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyMenu(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyMenubutton(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyNoteBookFrame(
-        cls,
-        master,
-        name,
-        destroy_physically = 0,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyPanedWindow(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyScrollbar(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        first: Any | MissingType = MISSING,
-        last: Any | MissingType = MISSING,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyScrolledHList(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyScrolledListBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyStdButtonBox(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyTList(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def C_dummyText(
-        cls,
-        master,
-        name,
-        destroy_physically = 1,
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CScrolledtextScrolledText(
@@ -1085,48 +414,7 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTixLabelFrame(
-        cls,
-        master = None,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTixOptionMenu(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTixPanedWindow(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
-
-    @classmethod
-    def CTixScrolledText(
-        cls,
-        master,
-        cnf = {},
-        *,
-        _silent: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CButton(
@@ -1167,8 +455,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
         on_command: PyrolyzeHandler[[], None] | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CCheckbutton(
@@ -1217,8 +504,7 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CEntry(
@@ -1263,8 +549,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CFrame(
@@ -1289,8 +574,7 @@ class TkinterUiLibrary:
         tile: Any | MissingType = MISSING,
         visual: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CLabel(
@@ -1328,8 +612,7 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CLabelFrame(
@@ -1359,8 +642,7 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         visual: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CMenubutton(
@@ -1401,8 +683,7 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def COptionMenu(
@@ -1410,8 +691,7 @@ class TkinterUiLibrary:
         master,
         variable,
         value,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CPanedWindow(
@@ -1437,8 +717,7 @@ class TkinterUiLibrary:
         sashwidth: Any | MissingType = MISSING,
         showhandle: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CRadiobutton(
@@ -1486,8 +765,7 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CScale(
@@ -1529,8 +807,7 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CScrollbar(
@@ -1560,8 +837,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         first: Any | MissingType = MISSING,
         last: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CSpinbox(
@@ -1621,8 +897,7 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkButton(
@@ -1642,8 +917,7 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         on_command: PyrolyzeHandler[[], None] | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkCheckbutton(
@@ -1664,8 +938,7 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         checked: bool | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkEntry(
@@ -1691,8 +964,7 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkFrame(
@@ -1706,8 +978,7 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkLabel(
@@ -1733,8 +1004,7 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkMenubutton(
@@ -1755,8 +1025,7 @@ class TkinterUiLibrary:
         textvariable: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkOptionMenu(
@@ -1766,8 +1035,7 @@ class TkinterUiLibrary:
         default = None,
         *,
         _menu: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkRadiobutton(
@@ -1789,8 +1057,7 @@ class TkinterUiLibrary:
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkScale(
@@ -1808,8 +1075,7 @@ class TkinterUiLibrary:
         to: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkScrollbar(
@@ -1823,8 +1089,7 @@ class TkinterUiLibrary:
         takefocus: Any | MissingType = MISSING,
         first: Any | MissingType = MISSING,
         last: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     @classmethod
     def CTtkSpinbox(
@@ -1857,5 +1122,4 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
-    ) -> None:
-        ...
+    ) -> None: ...

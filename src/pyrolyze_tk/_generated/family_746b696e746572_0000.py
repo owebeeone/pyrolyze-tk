@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'Canvas': UiWidgetSpec(
+        "Canvas": UiWidgetSpec(
             kind="Canvas",
             mounted_type_name="tkinter.Canvas",
             constructor_params=frozendict({
@@ -98,7 +98,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'Listbox': UiWidgetSpec(
+        "Listbox": UiWidgetSpec(
             kind="Listbox",
             mounted_type_name="tkinter.Listbox",
             constructor_params=frozendict({
@@ -147,7 +147,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'Menu': UiWidgetSpec(
+        "Menu": UiWidgetSpec(
             kind="Menu",
             mounted_type_name="tkinter.Menu",
             constructor_params=frozendict({
@@ -187,7 +187,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'Message': UiWidgetSpec(
+        "Message": UiWidgetSpec(
             kind="Message",
             mounted_type_name="tkinter.Message",
             constructor_params=frozendict({
@@ -496,4 +496,4 @@ class TkinterUiLibrary:
             width=width,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

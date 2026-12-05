@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'Panedwindow': UiWidgetSpec(
+        "Panedwindow": UiWidgetSpec(
             kind="Panedwindow",
             mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedPanedwindow",
             constructor_params=frozendict({
@@ -87,7 +87,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=('pane',),
             child_policy=ChildPolicy.NONE,
         ),
-        'Progressbar': UiWidgetSpec(
+        "Progressbar": UiWidgetSpec(
             kind="Progressbar",
             mounted_type_name="tkinter.ttk.Progressbar",
             constructor_params=frozendict({
@@ -122,7 +122,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'Separator': UiWidgetSpec(
+        "Separator": UiWidgetSpec(
             kind="Separator",
             mounted_type_name="tkinter.ttk.Separator",
             constructor_params=frozendict({
@@ -145,7 +145,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'Sizegrip': UiWidgetSpec(
+        "Sizegrip": UiWidgetSpec(
             kind="Sizegrip",
             mounted_type_name="tkinter.ttk.Sizegrip",
             constructor_params=frozendict({
@@ -288,4 +288,4 @@ class TkinterUiLibrary:
             takefocus=takefocus,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

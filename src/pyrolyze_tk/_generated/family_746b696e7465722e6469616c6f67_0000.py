@@ -45,7 +45,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'Dialog': UiWidgetSpec(
+        "Dialog": UiWidgetSpec(
             kind="Dialog",
             mounted_type_name="tkinter.dialog.Dialog",
             constructor_params=frozendict({
@@ -93,4 +93,4 @@ class TkinterUiLibrary:
             cnf=cnf,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

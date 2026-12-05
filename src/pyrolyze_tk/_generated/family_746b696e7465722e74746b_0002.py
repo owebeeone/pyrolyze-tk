@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'Treeview': UiWidgetSpec(
+        "Treeview": UiWidgetSpec(
             kind="Treeview",
             mounted_type_name="tkinter.ttk.Treeview",
             constructor_params=frozendict({
@@ -71,6 +71,10 @@ class TkinterUiLibrary:
                 "titleitems": UiPropSpec(name="titleitems", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "yscrollcommand": UiPropSpec(name="yscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "item": UiPropSpec(name="item", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "column": UiPropSpec(name="column", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "value": UiPropSpec(name="value", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "_children": UiPropSpec(name="_children", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -104,7 +108,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Button': UiWidgetSpec(
+        "ttk_Button": UiWidgetSpec(
             kind="ttk_Button",
             mounted_type_name="tkinter.ttk.Button",
             constructor_params=frozendict({
@@ -140,7 +144,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Checkbutton': UiWidgetSpec(
+        "ttk_Checkbutton": UiWidgetSpec(
             kind="ttk_Checkbutton",
             mounted_type_name="pyrolyze_tk.value_widgets.ValueCheckbutton",
             constructor_params=frozendict({
@@ -173,7 +177,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Entry': UiWidgetSpec(
+        "ttk_Entry": UiWidgetSpec(
             kind="ttk_Entry",
             mounted_type_name="pyrolyze_tk.value_widgets.ValueEntry",
             constructor_params=frozendict({
@@ -411,4 +415,4 @@ class TkinterUiLibrary:
             on_key_release=on_key_release,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

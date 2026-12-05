@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'Combobox': UiWidgetSpec(
+        "Combobox": UiWidgetSpec(
             kind="Combobox",
             mounted_type_name="pyrolyze_tk.value_widgets.ValueCombobox",
             constructor_params=frozendict({
@@ -77,6 +77,7 @@ class TkinterUiLibrary:
                 "values": UiPropSpec(name="values", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "value": UiPropSpec(name="value", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "text": UiPropSpec(name="text", annotation=TypeRef(expr='str'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_text', getter_kind=AccessorKind.METHOD, getter_name='get_text', affects_identity=False),
             }),
             methods=frozendict({
@@ -99,7 +100,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'LabeledScale': UiWidgetSpec(
+        "LabeledScale": UiWidgetSpec(
             kind="LabeledScale",
             mounted_type_name="tkinter.ttk.LabeledScale",
             constructor_params=frozendict({
@@ -132,7 +133,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'Labelframe': UiWidgetSpec(
+        "Labelframe": UiWidgetSpec(
             kind="Labelframe",
             mounted_type_name="tkinter.ttk.Labelframe",
             constructor_params=frozendict({
@@ -205,7 +206,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
         ),
-        'Notebook': UiWidgetSpec(
+        "Notebook": UiWidgetSpec(
             kind="Notebook",
             mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedNotebook",
             constructor_params=frozendict({
@@ -413,4 +414,4 @@ class TkinterUiLibrary:
             width=width,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

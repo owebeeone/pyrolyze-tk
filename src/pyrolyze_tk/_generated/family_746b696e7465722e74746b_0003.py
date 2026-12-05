@@ -48,7 +48,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'ttk_Frame': UiWidgetSpec(
+        "ttk_Frame": UiWidgetSpec(
             kind="ttk_Frame",
             mounted_type_name="tkinter.ttk.Frame",
             constructor_params=frozendict({
@@ -116,7 +116,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Label': UiWidgetSpec(
+        "ttk_Label": UiWidgetSpec(
             kind="ttk_Label",
             mounted_type_name="tkinter.ttk.Label",
             constructor_params=frozendict({
@@ -154,7 +154,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_Menubutton': UiWidgetSpec(
+        "ttk_Menubutton": UiWidgetSpec(
             kind="ttk_Menubutton",
             mounted_type_name="tkinter.ttk.Menubutton",
             constructor_params=frozendict({
@@ -187,7 +187,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'ttk_OptionMenu': UiWidgetSpec(
+        "ttk_OptionMenu": UiWidgetSpec(
             kind="ttk_OptionMenu",
             mounted_type_name="tkinter.ttk.OptionMenu",
             constructor_params=frozendict({
@@ -199,6 +199,7 @@ class TkinterUiLibrary:
                 "master": UiPropSpec(name="master", annotation=None, mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='master', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True),
                 "variable": UiPropSpec(name="variable", annotation=None, mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='variable', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True),
                 "default": UiPropSpec(name="default", annotation=None, mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='default', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True),
+                "_menu": UiPropSpec(name="_menu", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "set_menu": UiMethodSpec(
@@ -372,4 +373,4 @@ class TkinterUiLibrary:
             _menu=_menu,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

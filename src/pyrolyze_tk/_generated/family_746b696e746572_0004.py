@@ -46,7 +46,7 @@ class TkinterUiLibrary:
     )
 
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'tkinter_Scrollbar': UiWidgetSpec(
+        "tkinter_Scrollbar": UiWidgetSpec(
             kind="tkinter_Scrollbar",
             mounted_type_name="tkinter.Scrollbar",
             constructor_params=frozendict({
@@ -76,6 +76,8 @@ class TkinterUiLibrary:
                 "takefocus": UiPropSpec(name="takefocus", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "troughcolor": UiPropSpec(name="troughcolor", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "first": UiPropSpec(name="first", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "last": UiPropSpec(name="last", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -98,7 +100,7 @@ class TkinterUiLibrary:
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
         ),
-        'tkinter_Spinbox': UiWidgetSpec(
+        "tkinter_Spinbox": UiWidgetSpec(
             kind="tkinter_Spinbox",
             mounted_type_name="pyrolyze_tk.value_widgets.ValueSpinbox",
             constructor_params=frozendict({
@@ -362,4 +364,4 @@ class TkinterUiLibrary:
             text=text,
         )
 
-GENERATION = 'c0016e247ed821826e8a3f34350fff3c2f508191f4a24ff9b72feddcbf28b4e7'
+GENERATION = '7ce9f351d3572855a53c1b501e1e612604c48ad8c96f9669225e4250c08a016e'

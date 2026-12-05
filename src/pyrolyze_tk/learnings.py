@@ -155,6 +155,11 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
             prop_learnings=_hidden_props("variable", "onvalue", "offvalue"),
             extra_props=_value_prop("checked", "bool", "checked"),
         ),
+        # Without tkinter.tix the class name no longer collides; keep the
+        # published public name (TK-1).
+        "tkinter.scrolledtext:ScrolledText": UiWidgetLearning(
+            public_name="CScrolledtextScrolledText",
+        ),
         "tkinter.ttk:Notebook": UiWidgetLearning(
             mounted_type_name="pyrolyze_tk.indexed_widgets.IndexedNotebook",
             prop_learnings=_hidden_props("master"),
