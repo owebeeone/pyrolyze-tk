@@ -5,9 +5,8 @@ Two layers:
 * the value-widget contract the engine relies on: the getter reports the live,
   user-edited value, and the setter puts the app's value back without firing the
   widget's command;
-* the end-to-end case through the engine, which also needs the core engine to
-  compare value props against the live getter rather than the last prop value
-  (lane L11's half of ENG-7).
+* the end-to-end case through the engine, which compares value props against
+  the live getter rather than the last prop value (the core half of ENG-7).
 """
 
 from __future__ import annotations
@@ -123,12 +122,25 @@ def test_restoring_checked_does_not_fire_command(engine: TkinterWidgetEngine) ->
     assert not node.widget.instate(["selected"])
 
 
-@pytest.mark.xfail(
-    reason="needs the core engine to compare value props against the live getter "
-    "before skipping (ENG-7, lane L11 in pyrolyze)",
-    strict=False,
-)
-@pytest.mark.parametrize(("kind", "extra", "prop", "app_value", "edit", "edited"), _CASES, ids=_IDS)
+# ttk_Scale's ``value`` is a Tk configure option, not a method-backed value
+# prop, so the core engine does not compare it against the live value.
+_RERENDER_CASES = [
+    pytest.param(
+        *case,
+        id=case[0],
+        marks=pytest.mark.xfail(
+            reason="ttk_Scale.value is not a value prop (TK_CONFIG getter), so the "
+            "engine skips an update equal to the last applied value",
+            strict=False,
+        ),
+    )
+    if case[0] == "ttk_Scale"
+    else pytest.param(*case, id=case[0])
+    for case in _CASES
+]
+
+
+@pytest.mark.parametrize(("kind", "extra", "prop", "app_value", "edit", "edited"), _RERENDER_CASES)
 def test_rerender_of_same_value_restores_it_after_user_edit(
     engine: TkinterWidgetEngine,
     kind: str,
