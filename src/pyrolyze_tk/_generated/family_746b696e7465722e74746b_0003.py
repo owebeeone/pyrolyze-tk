@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -115,6 +116,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name='pack',
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "ttk_Label": UiWidgetSpec(
             kind="ttk_Label",
@@ -153,6 +155,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "ttk_Menubutton": UiWidgetSpec(
             kind="ttk_Menubutton",
@@ -186,6 +189,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "ttk_OptionMenu": UiWidgetSpec(
             kind="ttk_OptionMenu",
@@ -220,6 +224,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -249,6 +254,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Frame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Frame], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Frame",
@@ -260,6 +267,8 @@ class TkinterUiLibrary:
             style=style,
             takefocus=takefocus,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -288,6 +297,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Label], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Label], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Label",
@@ -311,6 +322,8 @@ class TkinterUiLibrary:
             underline=underline,
             width=width,
             wraplength=wraplength,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -334,6 +347,8 @@ class TkinterUiLibrary:
         textvariable: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Menubutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Menubutton], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Menubutton",
@@ -352,6 +367,8 @@ class TkinterUiLibrary:
             textvariable=textvariable,
             underline=underline,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -364,6 +381,8 @@ class TkinterUiLibrary:
         default = None,
         *,
         _menu: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.OptionMenu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.OptionMenu], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_OptionMenu",
@@ -371,6 +390,8 @@ class TkinterUiLibrary:
             variable=variable,
             default=default,
             _menu=_menu,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

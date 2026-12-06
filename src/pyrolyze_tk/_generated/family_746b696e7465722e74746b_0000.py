@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -93,12 +94,18 @@ class TkinterUiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_key_release": UiEventSpec(
+                    name="on_key_release",
+                    signal_name="bind:<KeyRelease>",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
             }),
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "LabeledScale": UiWidgetSpec(
             kind="LabeledScale",
@@ -132,6 +139,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "Labelframe": UiWidgetSpec(
             kind="Labelframe",
@@ -205,6 +213,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name='pack',
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "Notebook": UiWidgetSpec(
             kind="Notebook",
@@ -245,6 +254,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name='tab',
             default_attach_mount_point_names=('tab',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -291,6 +301,9 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
         value: Any | MissingType = MISSING,
+        on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Combobox",
@@ -318,6 +331,9 @@ class TkinterUiLibrary:
             xscrollcommand=xscrollcommand,
             text=text,
             value=value,
+            on_key_release=on_key_release,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -338,6 +354,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.LabeledScale], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.LabeledScale], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="LabeledScale",
@@ -353,6 +371,8 @@ class TkinterUiLibrary:
             style=style,
             takefocus=takefocus,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -374,6 +394,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Labelframe], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Labelframe], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Labelframe",
@@ -390,6 +412,8 @@ class TkinterUiLibrary:
             text=text,
             underline=underline,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -404,6 +428,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Notebook",
@@ -413,6 +439,8 @@ class TkinterUiLibrary:
             style=style,
             takefocus=takefocus,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

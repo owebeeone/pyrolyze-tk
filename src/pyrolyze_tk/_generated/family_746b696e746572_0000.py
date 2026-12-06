@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -97,6 +98,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "Listbox": UiWidgetSpec(
             kind="Listbox",
@@ -146,6 +148,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "Menu": UiWidgetSpec(
             kind="Menu",
@@ -186,6 +189,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "Message": UiWidgetSpec(
             kind="Message",
@@ -228,6 +232,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -279,6 +284,8 @@ class TkinterUiLibrary:
         xscrollincrement: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         yscrollincrement: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Canvas], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Canvas], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Canvas",
@@ -313,6 +320,8 @@ class TkinterUiLibrary:
             xscrollincrement=xscrollincrement,
             yscrollcommand=yscrollcommand,
             yscrollincrement=yscrollincrement,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -351,6 +360,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Listbox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Listbox], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Listbox",
@@ -384,6 +395,8 @@ class TkinterUiLibrary:
             width=width,
             xscrollcommand=xscrollcommand,
             yscrollcommand=yscrollcommand,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -413,6 +426,8 @@ class TkinterUiLibrary:
         tearoffcommand: Any | MissingType = MISSING,
         title: Any | MissingType = MISSING,
         type: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Menu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Menu], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Menu",
@@ -437,6 +452,8 @@ class TkinterUiLibrary:
             tearoffcommand=tearoffcommand,
             title=title,
             type=type,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -468,6 +485,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         textvariable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Message], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Message], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Message",
@@ -494,6 +513,8 @@ class TkinterUiLibrary:
             text=text,
             textvariable=textvariable,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

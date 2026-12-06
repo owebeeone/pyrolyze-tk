@@ -50,6 +50,8 @@ class TkinterUiLibrary:
         xscrollincrement: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         yscrollincrement: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Canvas], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Canvas], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -80,6 +82,9 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
         value: Any | MissingType = MISSING,
+        on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -87,6 +92,9 @@ class TkinterUiLibrary:
         cls,
         master = None,
         cnf = {},
+        *,
+        on_mount: PyrolyzeHandler[[tkinter.dialog.Dialog], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.dialog.Dialog], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -105,6 +113,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.LabeledScale], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.LabeledScale], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -124,6 +134,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Labelframe], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Labelframe], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -160,6 +172,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Listbox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Listbox], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -187,6 +201,8 @@ class TkinterUiLibrary:
         tearoffcommand: Any | MissingType = MISSING,
         title: Any | MissingType = MISSING,
         type: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Menu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Menu], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -216,6 +232,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         textvariable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Message], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Message], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -228,6 +246,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -240,6 +260,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -263,6 +285,8 @@ class TkinterUiLibrary:
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Progressbar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Progressbar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -274,6 +298,8 @@ class TkinterUiLibrary:
         orient: Any | MissingType = MISSING,
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Separator], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Separator], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -284,6 +310,8 @@ class TkinterUiLibrary:
         cursor: Any | MissingType = MISSING,
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Sizegrip], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Sizegrip], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -337,6 +365,8 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -363,6 +393,8 @@ class TkinterUiLibrary:
         column: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         _children: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Treeview], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Treeview], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -414,6 +446,8 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.scrolledtext.ScrolledText], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.scrolledtext.ScrolledText], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -455,6 +489,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
         on_command: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Button], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Button], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -504,6 +540,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Checkbutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Checkbutton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -549,6 +587,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Entry], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Entry], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -574,6 +614,8 @@ class TkinterUiLibrary:
         tile: Any | MissingType = MISSING,
         visual: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Frame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Frame], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -612,6 +654,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Label], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Label], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -642,6 +686,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         visual: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.LabelFrame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.LabelFrame], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -683,6 +729,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Menubutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Menubutton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -691,6 +739,9 @@ class TkinterUiLibrary:
         master,
         variable,
         value,
+        *,
+        on_mount: PyrolyzeHandler[[tkinter.OptionMenu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.OptionMenu], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -717,6 +768,8 @@ class TkinterUiLibrary:
         sashwidth: Any | MissingType = MISSING,
         showhandle: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.PanedWindow], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.PanedWindow], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -765,6 +818,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Radiobutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Radiobutton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -807,6 +862,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Scale], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Scale], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -837,6 +894,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         first: Any | MissingType = MISSING,
         last: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Scrollbar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Scrollbar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -897,6 +956,8 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -917,6 +978,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         on_command: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Button], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Button], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -938,6 +1001,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         checked: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -964,6 +1029,8 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -978,6 +1045,8 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Frame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Frame], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1004,6 +1073,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Label], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Label], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1025,6 +1096,8 @@ class TkinterUiLibrary:
         textvariable: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Menubutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Menubutton], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1035,6 +1108,8 @@ class TkinterUiLibrary:
         default = None,
         *,
         _menu: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.OptionMenu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.OptionMenu], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1058,6 +1133,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         checked: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1076,6 +1153,8 @@ class TkinterUiLibrary:
         to: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Scale], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Scale], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1090,6 +1169,8 @@ class TkinterUiLibrary:
         takefocus: Any | MissingType = MISSING,
         first: Any | MissingType = MISSING,
         last: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Scrollbar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Scrollbar], None] | MissingType = MISSING,
     ) -> None: ...
 
     @classmethod
@@ -1123,4 +1204,7 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
+        on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Spinbox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Spinbox], None] | MissingType = MISSING,
     ) -> None: ...

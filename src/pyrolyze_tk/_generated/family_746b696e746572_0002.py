@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -127,6 +128,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name='pack',
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Label": UiWidgetSpec(
             kind="tkinter_Label",
@@ -178,6 +180,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_LabelFrame": UiWidgetSpec(
             kind="tkinter_LabelFrame",
@@ -263,6 +266,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name='pack',
             default_attach_mount_point_names=('pack',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Menubutton": UiWidgetSpec(
             kind="tkinter_Menubutton",
@@ -317,6 +321,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -357,6 +362,8 @@ class TkinterUiLibrary:
         tile: Any | MissingType = MISSING,
         visual: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Frame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Frame], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Frame",
@@ -379,6 +386,8 @@ class TkinterUiLibrary:
             tile=tile,
             visual=visual,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -419,6 +428,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Label], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Label], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Label",
@@ -454,6 +465,8 @@ class TkinterUiLibrary:
             underline=underline,
             width=width,
             wraplength=wraplength,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -486,6 +499,8 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         visual: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.LabelFrame], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.LabelFrame], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_LabelFrame",
@@ -513,6 +528,8 @@ class TkinterUiLibrary:
             text=text,
             visual=visual,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -556,6 +573,8 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Menubutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Menubutton], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Menubutton",
@@ -594,6 +613,8 @@ class TkinterUiLibrary:
             underline=underline,
             width=width,
             wraplength=wraplength,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

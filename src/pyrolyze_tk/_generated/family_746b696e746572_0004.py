@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -99,6 +100,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Spinbox": UiWidgetSpec(
             kind="tkinter_Spinbox",
@@ -172,6 +174,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -216,6 +219,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         first: Any | MissingType = MISSING,
         last: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Scrollbar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Scrollbar], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Scrollbar",
@@ -243,6 +248,8 @@ class TkinterUiLibrary:
             width=width,
             first=first,
             last=last,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -305,6 +312,8 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Spinbox",
@@ -362,6 +371,8 @@ class TkinterUiLibrary:
             wrap=wrap,
             xscrollcommand=xscrollcommand,
             text=text,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -113,6 +114,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Button": UiWidgetSpec(
             kind="tkinter_Button",
@@ -171,6 +173,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Checkbutton": UiWidgetSpec(
             kind="tkinter_Checkbutton",
@@ -233,6 +236,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Entry": UiWidgetSpec(
             kind="tkinter_Entry",
@@ -295,6 +299,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -362,6 +367,8 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="Text",
@@ -412,6 +419,8 @@ class TkinterUiLibrary:
             xscrollcommand=xscrollcommand,
             yscrollcommand=yscrollcommand,
             text=text,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -455,6 +464,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
         on_command: PyrolyzeHandler[[], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Button], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Button], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Button",
@@ -493,6 +504,8 @@ class TkinterUiLibrary:
             width=width,
             wraplength=wraplength,
             on_command=on_command,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -544,6 +557,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Checkbutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Checkbutton], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Checkbutton",
@@ -590,6 +605,8 @@ class TkinterUiLibrary:
             variable=variable,
             width=width,
             wraplength=wraplength,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -637,6 +654,8 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Entry], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Entry], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Entry",
@@ -679,6 +698,8 @@ class TkinterUiLibrary:
             width=width,
             xscrollcommand=xscrollcommand,
             on_key_release=on_key_release,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

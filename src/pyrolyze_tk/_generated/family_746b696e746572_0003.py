@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -70,6 +71,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_PanedWindow": UiWidgetSpec(
             kind="tkinter_PanedWindow",
@@ -124,6 +126,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name='pane',
             default_attach_mount_point_names=('pane',),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Radiobutton": UiWidgetSpec(
             kind="tkinter_Radiobutton",
@@ -185,6 +188,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "tkinter_Scale": UiWidgetSpec(
             kind="tkinter_Scale",
@@ -250,6 +254,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -272,12 +277,17 @@ class TkinterUiLibrary:
         master,
         variable,
         value,
+        *,
+        on_mount: PyrolyzeHandler[[tkinter.OptionMenu], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.OptionMenu], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_OptionMenu",
             master=master,
             variable=variable,
             value=value,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -306,6 +316,8 @@ class TkinterUiLibrary:
         sashwidth: Any | MissingType = MISSING,
         showhandle: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.PanedWindow], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.PanedWindow], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_PanedWindow",
@@ -329,6 +341,8 @@ class TkinterUiLibrary:
             sashwidth=sashwidth,
             showhandle=showhandle,
             width=width,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -379,6 +393,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Radiobutton], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Radiobutton], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Radiobutton",
@@ -424,6 +440,8 @@ class TkinterUiLibrary:
             variable=variable,
             width=width,
             wraplength=wraplength,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -468,6 +486,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.Scale], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.Scale], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="tkinter_Scale",
@@ -507,6 +527,8 @@ class TkinterUiLibrary:
             variable=variable,
             width=width,
             value=value,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

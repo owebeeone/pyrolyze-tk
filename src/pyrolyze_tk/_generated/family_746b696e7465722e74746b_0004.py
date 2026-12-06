@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -82,6 +83,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "ttk_Scale": UiWidgetSpec(
             kind="ttk_Scale",
@@ -122,6 +124,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "ttk_Scrollbar": UiWidgetSpec(
             kind="ttk_Scrollbar",
@@ -159,6 +162,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
         "ttk_Spinbox": UiWidgetSpec(
             kind="ttk_Spinbox",
@@ -208,12 +212,18 @@ class TkinterUiLibrary:
                 ),
             }),
             events=frozendict({
+                "on_key_release": UiEventSpec(
+                    name="on_key_release",
+                    signal_name="bind:<KeyRelease>",
+                    payload_policy=EventPayloadPolicy.FIRST_ARG,
+                ),
             }),
             mount_points=frozendict({
             }),
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -251,6 +261,8 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         checked: bool | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Radiobutton",
@@ -271,6 +283,8 @@ class TkinterUiLibrary:
             variable=variable,
             width=width,
             checked=checked,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -291,6 +305,8 @@ class TkinterUiLibrary:
         to: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Scale], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Scale], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Scale",
@@ -306,6 +322,8 @@ class TkinterUiLibrary:
             to=to,
             value=value,
             variable=variable,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -322,6 +340,8 @@ class TkinterUiLibrary:
         takefocus: Any | MissingType = MISSING,
         first: Any | MissingType = MISSING,
         last: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Scrollbar], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Scrollbar], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Scrollbar",
@@ -333,6 +353,8 @@ class TkinterUiLibrary:
             takefocus=takefocus,
             first=first,
             last=last,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
     @classmethod
@@ -368,6 +390,9 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         value: Any | MissingType = MISSING,
+        on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.ttk.Spinbox], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.ttk.Spinbox], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="ttk_Spinbox",
@@ -398,6 +423,9 @@ class TkinterUiLibrary:
             wrap=wrap,
             xscrollcommand=xscrollcommand,
             value=value,
+            on_key_release=on_key_release,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'

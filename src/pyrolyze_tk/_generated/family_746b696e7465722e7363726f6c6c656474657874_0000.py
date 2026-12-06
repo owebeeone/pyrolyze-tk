@@ -25,6 +25,7 @@ from pyrolyze.backends.model import (
     UiEventSpec,
     UiInterface,
     UiInterfaceEntry,
+    UiLifecycleSpec,
     UiMethodSpec,
     UiParamSpec,
     UiPropSpec,
@@ -107,6 +108,7 @@ class TkinterUiLibrary:
             default_child_mount_point_name=None,
             default_attach_mount_point_names=(),
             child_policy=ChildPolicy.NONE,
+            lifecycle=UiLifecycleSpec(),
         ),
     })
 
@@ -172,6 +174,8 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[tkinter.scrolledtext.ScrolledText], None] | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[tkinter.scrolledtext.ScrolledText], None] | MissingType = MISSING,
     ) -> None:
         call_native(cls.__element)(
             kind="scrolledtext_ScrolledText",
@@ -220,6 +224,8 @@ class TkinterUiLibrary:
             wrap=wrap,
             xscrollcommand=xscrollcommand,
             yscrollcommand=yscrollcommand,
+            on_mount=on_mount,
+            on_unmount=on_unmount,
         )
 
-GENERATION = 'cf8d32da7663e10479338ab8059eabac876bead2d646767cffe92acbffe994f2'
+GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'
