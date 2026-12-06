@@ -8,14 +8,14 @@ as native tkinter and ttk widgets.
 pip install pyrolyze pyrolyze-tk
 ```
 
-Requires Python 3.12 or later built with Tcl/Tk (the standard `tkinter`
-module). There are no other GUI dependencies.
+Requires PyRolyze 0.1.x and Python 3.12 or later built with Tcl/Tk (the
+standard `tkinter` module).
 
 ## Two ways to author UI
 
-- **The unified library** gives portable controls (buttons, text fields,
-  sliders, ...) that every PyRolyze backend implements. Get it from core,
-  which finds this backend through its `pyrolyze.backends` entry point:
+- **The unified library** gives portable controls such as buttons, text
+  fields, and sliders. Core finds the Tk implementation through its
+  `pyrolyze.backends` entry point:
 
   ```python
   from pyrolyze.unified import get_unified_native_library
@@ -94,6 +94,11 @@ if __name__ == "__main__":
 
 Run it with `python app.py`. Each click updates the state, and PyRolyze
 reconciles the changed label into the existing button.
+
+Generated widgets accept `on_mount(widget)` and `on_unmount(widget)`
+callbacks. Mount callbacks run after the widget is configured. Unmount
+callbacks run while the widget is still available, including when you
+dispose of the mounted tree with `host.close()`.
 
 ## The import hook and pytest
 
