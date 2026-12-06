@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "pyrolyze-tk"
-version = "0.1.0rc4"
+version = "0.1.0"
 description = "Tk (tkinter and ttk) backend for the PyRolyze reactive UI framework"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
