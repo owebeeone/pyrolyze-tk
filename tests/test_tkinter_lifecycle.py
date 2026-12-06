@@ -116,15 +116,6 @@ def test_native_tkinter_host_calls_on_mount_once_with_the_native_widget() -> Non
         run.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "core: render commit retires the on_unmount PyrolyzeHandler slot before "
-        "MountableEngine disposes the removed widget, so dispatch raises "
-        "'event handler is inactive' and the handler never runs"
-    ),
-)
 def test_native_tkinter_host_calls_on_mount_and_on_unmount_once_in_order() -> None:
     run = _start("Native Tkinter Lifecycle")
     try:
@@ -141,3 +132,44 @@ def test_native_tkinter_host_calls_on_mount_and_on_unmount_once_in_order() -> No
         assert run.calls == [("mount", mounted), ("unmount", mounted)]
     finally:
         run.close()
+
+
+def test_native_tkinter_host_close_calls_on_unmount_before_destroying_the_root() -> None:
+    run = _start("Native Tkinter Close")
+    try:
+        run.pump()
+        mounted = run.calls[0][1]
+        seen_alive: list[bool] = []
+        original = run.namespace["_record_unmount"]
+
+        def record_alive(widget) -> None:
+            seen_alive.append(bool(widget.winfo_exists()))
+            original(widget)
+
+        # Rerender so the label holds the probe as its latest on_unmount.
+        run.namespace["_record_unmount"] = record_alive
+        run.namespace["_set_text"]("second")
+        run.pump()
+    finally:
+        run.close()
+    assert run.calls == [("mount", mounted), ("unmount", mounted)]
+    assert seen_alive == [True]
+    assert run.host.root_node is None
+
+
+def test_native_tkinter_host_close_destroys_the_root_when_on_unmount_raises() -> None:
+    run = _start("Native Tkinter Close Error")
+    run.pump()
+
+    def explode(widget) -> None:
+        raise RuntimeError("unmount failed")
+
+    run.namespace["_record_unmount"] = explode
+    run.namespace["_set_text"]("second")
+    run.pump()
+    run.ctx.close_app_contexts()
+    with pytest.raises(RuntimeError, match="unmount failed"):
+        run.host.close()
+    assert run.host.root_node is None
+    with pytest.raises(Exception):
+        run.host.root.winfo_exists()

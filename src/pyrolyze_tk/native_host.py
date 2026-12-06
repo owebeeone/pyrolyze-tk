@@ -56,15 +56,25 @@ class NativeTkinterHost:
         return 0
 
     def close(self) -> None:
+        """Unmount the mounted tree, then destroy the Tk root.
+
+        ``on_unmount`` handlers run while their widgets still exist. Handler
+        errors are raised after the root is destroyed.
+        """
         if self.root is None:
             return
-        try:
-            self.root.destroy()
-        except Exception:
-            pass
+        root_node = self.root_node
         self.root_node = None
         self.root_widget = None
         self._shown = False
+        try:
+            if root_node is not None:
+                self.engine.unmount(root_node)
+        finally:
+            try:
+                self.root.destroy()
+            except Exception:
+                pass
 
 
 def create_host(title: str = "PyRolyze tkinter") -> NativeTkinterHost:
