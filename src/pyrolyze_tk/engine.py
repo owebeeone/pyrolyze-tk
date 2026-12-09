@@ -199,7 +199,13 @@ class TkinterWidgetEngine:
 def _dispose_widget(widget: object) -> None:
     destroy = getattr(widget, "destroy", None)
     if callable(destroy):
-        destroy()
+        try:
+            destroy()
+        except Exception as exc:
+            # Closing a Tk window destroys child widgets before teardown runs;
+            # treat already-destroyed widgets as idempotently disposed.
+            if type(exc).__name__ != "TclError":
+                raise
 
 
 __all__ = ["MountedWidgetNode", "TkinterWidgetEngine", "WidgetNodeKey"]

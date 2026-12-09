@@ -305,6 +305,7 @@ def mount_root(
         try:
             mounted = context.mount(component, *args)
             _sync_direct_root(host, mounted)
+            host.root.protocol("WM_DELETE_WINDOW", root.close)
             root._start_poll()
         except BaseException:
             root.close()
@@ -321,6 +322,7 @@ def mount_root(
     try:
         context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
         root.reconcile()
+        host.root.protocol("WM_DELETE_WINDOW", root.close)
         root._start_poll()
     except BaseException:
         root.close()

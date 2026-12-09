@@ -191,7 +191,12 @@ def test_tk_direct_root_replacement_and_controlled_value_restore() -> None:
             assert root.widget is not frame
             assert str(root.widget.cget("text")) == "Swapped:1"
             assert root.widget.winfo_manager() == "pack"
+
+            # Destroying the Tk window before root.close() must tear down cleanly
+            # without raising TclError("application has been destroyed").
+            root.host.root.destroy()
         finally:
             root.close()
+        assert root.closed
         """
     )

@@ -52,6 +52,7 @@ def build_app_host() -> tuple[Any, RenderContext | DirectRenderContext]:
             close=lambda finish: finish(),
         )
         store.get(cleanup_key)
+        host.root.protocol("WM_DELETE_WINDOW", lambda: (ctx_direct.close_app_contexts(), host.close()))
         ctx_direct.set_flush_poster(lambda callback: host.root.after(0, callback))
         mounted = ctx_direct.mount(component)
         _sync_direct_root(host, mounted)
