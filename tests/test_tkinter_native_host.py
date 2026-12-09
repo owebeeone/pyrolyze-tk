@@ -263,3 +263,69 @@ def test_native_tkinter_host_preserves_live_event_handlers_for_clean_skipped_sub
     finally:
         ctx.close_app_contexts()
         host.close()
+
+
+ROOT_ARGUMENT_SOURCE = """
+#@pyrolyze
+from pyrolyze.api import mount, pyrolyze, use_state
+from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+
+@pyrolyze
+def uses_model(model) -> None:
+    model.append("uses_model")
+    Tk.CTtkLabel(text="model")
+
+
+@pyrolyze
+def uses_callback(read_model) -> None:
+    read_model().append("uses_callback")
+    Tk.CTtkLabel(text="callback")
+
+
+@pyrolyze
+def root_with_argument(model) -> None:
+    count, set_count = use_state(0)
+    model.append("root")
+    with Tk.CTtkFrame():
+        with mount(Tk.mounts.pack(side="top")):
+            uses_model(model)
+            uses_callback(lambda: model)
+            Tk.CTtkButton(
+                text=f"Clicked {count}",
+                on_command=lambda: set_count(lambda n: n + 1),
+            )
+"""
+
+
+def test_mount_root_rerender_skips_children_given_unchanged_root_arguments() -> None:
+    from pyrolyze_tk.native_host import mount_root
+
+    namespace = load_transformed_namespace(
+        ROOT_ARGUMENT_SOURCE,
+        module_name="tests.tk_root_argument",
+        filename="/virtual/tests/tk_root_argument.py",
+    )
+    log: list[str] = []
+    try:
+        root = mount_root(namespace["root_with_argument"], log)
+    except Exception as exc:
+        if "display" in str(exc).lower() or "tcl" in str(exc).lower():
+            pytest.skip(f"Tk root unavailable: {exc}")
+        raise
+    try:
+        assert log == ["root", "uses_model", "uses_callback"]
+        log.clear()
+
+        button = root.widget.winfo_children()[2]
+        assert isinstance(button, ttk.Button)
+        button.invoke()
+        for _ in range(10):
+            root.host.root.update_idletasks()
+            root.host.root.update()
+
+        button = root.widget.winfo_children()[2]
+        assert str(button.cget("text")) == "Clicked 1"
+        assert log == ["root"]
+    finally:
+        root.close()

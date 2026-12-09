@@ -342,7 +342,11 @@ def mount_root(
     root = TkRoot(host=host, context=context_tx)
     context_tx.set_flush_poster(root.post_flush)
     try:
-        context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
+        # The root's arguments never change after mounting. Mark them clean so a
+        # re-render skips children whose inputs come only from those arguments;
+        # an empty dirty state would treat every argument as changed.
+        root_dirty_state = dirtyof(**{name: False for name in meta.param_names})
+        context_tx.mount(lambda: meta._func(context_tx, root_dirty_state, *args))
         root.reconcile()
         host.root.protocol("WM_DELETE_WINDOW", root.close)
         root._start_poll()
