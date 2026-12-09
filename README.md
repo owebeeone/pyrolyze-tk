@@ -11,7 +11,7 @@ Documentation: <https://owebeeone.github.io/pyrolyze/>, including the
 pip install pyrolyze pyrolyze-tk
 ```
 
-Requires PyRolyze 0.1.x and Python 3.12 or later built with Tcl/Tk (the
+Requires PyRolyze 0.1.2 or later (below 0.2) and Python 3.12 or later built with Tcl/Tk (the
 standard `tkinter` module).
 
 ## Two ways to author UI
