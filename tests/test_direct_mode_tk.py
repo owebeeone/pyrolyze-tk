@@ -200,3 +200,199 @@ def test_tk_direct_root_replacement_and_controlled_value_restore() -> None:
         assert root.closed
         """
     )
+
+
+def test_tk_direct_native_fault_closes_the_root() -> None:
+    _run_direct(
+        """
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_tk.native_host import mount_root
+
+        SOURCE = '''
+        #@pyrolyze
+        from pyrolyze.api import mount, pyrolyze, use_state
+        from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+        @pyrolyze
+        def app(ctrl) -> None:
+            v, set_v = use_state(0)
+            ctrl["set_v"] = set_v
+            with Tk.CTtkFrame():
+                with mount(Tk.mounts.pack(side="top", fill="x")):
+                    Tk.CTtkLabel(text=f"v:{v}")
+        '''
+        ns = load_transformed_namespace(
+            SOURCE, module_name="tests.tk_direct_fault", filename="/virtual/tests/tk_direct_fault.py"
+        )
+        ctrl = {"fault": False}
+        root = mount_root(ns["app"], ctrl)
+        tk_root = root.host.root
+        reported = []
+        tk_root.report_callback_exception = lambda exc, val, tb: reported.append(f"{exc.__name__}: {val}")
+        store = root.context.app_context_store
+        engine = root.context.engine
+        original_patch = engine.direct_patch_props
+
+        def faulty_patch(node, kind, props):
+            if ctrl["fault"]:
+                raise RuntimeError("forced native fault")
+            return original_patch(node, kind, props)
+
+        engine.direct_patch_props = faulty_patch
+        try:
+            ctrl["fault"] = True
+            ctrl["set_v"](1)
+            tk_root.update()
+            assert reported == ["RuntimeError: forced native fault"], reported
+            assert root.context.retired_on_fault
+            assert root.closed
+            assert store._closed
+            assert root.host.root_node is None
+            assert root.widget is None
+        finally:
+            root.close()
+        """
+    )
+
+
+def test_tk_direct_poll_survives_flush_errors_and_keeps_order() -> None:
+    _run_direct(
+        """
+        import threading
+        import time
+
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_tk.native_host import mount_root
+
+        SOURCE = '''
+        #@pyrolyze
+        from pyrolyze.api import mount, pyrolyze, use_state
+        from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+        @pyrolyze
+        def app(ctrl) -> None:
+            x, set_x = use_state(0)
+            ctrl["set_x"] = set_x
+            if x == 1:
+                raise RuntimeError("transient body error")
+            with Tk.CTtkFrame():
+                with mount(Tk.mounts.pack(side="top", fill="x")):
+                    Tk.CTtkLabel(text=f"x:{x}")
+        '''
+        ns = load_transformed_namespace(
+            SOURCE, module_name="tests.tk_direct_poll", filename="/virtual/tests/tk_direct_poll.py"
+        )
+        ctrl = {}
+        root = mount_root(ns["app"], ctrl)
+        tk_root = root.host.root
+        errors = []
+        tk_root.report_callback_exception = lambda exc, val, tb: errors.append(f"{exc.__name__}: {val}")
+
+        def pump(seconds=0.3):
+            end = time.time() + seconds
+            while time.time() < end:
+                tk_root.update()
+                time.sleep(0.005)
+
+        def from_worker(value):
+            worker = threading.Thread(target=lambda: ctrl["set_x"](value))
+            worker.start()
+            worker.join()
+
+        try:
+            label = root.widget.winfo_children()[0]
+            from_worker(1)
+            pump()
+            assert errors == ["RuntimeError: transient body error"], errors
+            assert root._poll_job is not None
+            assert str(label.cget("text")) == "x:0"
+
+            from_worker(2)
+            pump()
+            assert str(label.cget("text")) == "x:2"
+            assert root._pending.qsize() == 0
+
+            ctrl["set_x"](3)
+            pump()
+            assert str(label.cget("text")) == "x:3"
+            assert errors == ["RuntimeError: transient body error"], errors
+        finally:
+            root.close()
+        """
+    )
+
+
+def test_tk_direct_container_remount_recreates_children_under_new_master() -> None:
+    # No catalog Tk container has an author-reachable remount prop, so the
+    # remount is forced by making the engine report one for the inner frame.
+    _run_direct(
+        """
+        from tkinter import ttk
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_tk.native_host import mount_root
+
+        SOURCE = '''
+        #@pyrolyze
+        from pyrolyze.api import mount, pyrolyze, use_state
+        from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+        @pyrolyze
+        def counter(ctrl) -> None:
+            n, set_n = use_state(0)
+            ctrl["set_n"] = set_n
+            Tk.CTtkLabel(text=f"n:{n}")
+
+        @pyrolyze
+        def app(ctrl) -> None:
+            pad, set_pad = use_state(1)
+            ctrl["set_pad"] = set_pad
+            with Tk.CTtkFrame():
+                with mount(Tk.mounts.pack(side="top", fill="x")):
+                    with Tk.CTtkFrame(padding=pad):
+                        with mount(Tk.mounts.pack(side="top", fill="x")):
+                            counter(ctrl)
+        '''
+        ns = load_transformed_namespace(
+            SOURCE, module_name="tests.tk_direct_remount", filename="/virtual/tests/tk_direct_remount.py"
+        )
+        ctrl = {}
+        root = mount_root(ns["app"], ctrl)
+        tk_root = root.host.root
+        engine = root.context.engine
+        original_patch = engine.direct_patch_props
+        force = {"remount": False}
+
+        def patch(node, kind, props):
+            if force["remount"] and kind == "ttk_Frame" and "padding" in props:
+                force["remount"] = False
+                return True
+            return original_patch(node, kind, props)
+
+        engine.direct_patch_props = patch
+        try:
+            ctrl["set_n"](5)
+            tk_root.update()
+            outer = root.widget
+            (old_inner,) = outer.winfo_children()
+            (old_label,) = old_inner.winfo_children()
+            assert str(old_label.cget("text")) == "n:5"
+
+            force["remount"] = True
+            ctrl["set_pad"](2)
+            tk_root.update()
+            (new_inner,) = outer.winfo_children()
+            assert new_inner is not old_inner
+            assert not old_inner.winfo_exists()
+            (new_label,) = new_inner.winfo_children()
+            assert isinstance(new_label, ttk.Label)
+            assert new_label.master is new_inner
+            assert new_label.winfo_manager() == "pack"
+            assert str(new_label.cget("text")) == "n:5"
+
+            ctrl["set_n"](6)
+            tk_root.update()
+            assert str(new_label.cget("text")) == "n:6"
+        finally:
+            root.close()
+        """
+    )

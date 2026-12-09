@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from queue import Empty, SimpleQueue
+import sys
 import threading
 from typing import Any, Sequence
 
@@ -203,9 +204,12 @@ class TkRoot:
         self._poll_job = None
         if self.closed:
             return
-        self.drain()
-        if not self.closed:
-            self._poll_job = self.host.root.after(16, self._poll)
+        try:
+            self.drain()
+        finally:
+            # Re-arm whatever happened, so later posts from other threads are delivered.
+            if not self.closed:
+                self._poll_job = self.host.root.after(16, self._poll)
 
     def _run_flush(self, flush: Callable[[], None]) -> None:
         if self.closed:
@@ -221,6 +225,12 @@ class TkRoot:
             self.reconcile()
 
     def drain(self) -> None:
+        """Run queued flushes in posting order on the Tk thread.
+
+        A flush that raises is reported through Tk's
+        ``report_callback_exception`` and the drain continues, so one failing
+        update does not stall or reorder the ones queued after it.
+        """
         self._drain_scheduled = False
         self._drain_job = None
         for _ in range(64):
@@ -230,7 +240,17 @@ class TkRoot:
                 flush = self._pending.get_nowait()
             except Empty:
                 break
-            self._run_flush(flush)
+            try:
+                self._run_flush(flush)
+            except Exception:
+                self._report_flush_exception()
+
+    def _report_flush_exception(self) -> None:
+        report = getattr(self.host.root, "report_callback_exception", None)
+        if callable(report):
+            report(*sys.exc_info())
+        else:
+            raise
 
     def post_flush(self, flush: Callable[[], None]) -> None:
         if self.closed:
@@ -302,6 +322,8 @@ def mount_root(
         )
         root = TkRoot(host=host, context=context)
         context.set_flush_poster(root.post_flush)
+        # A native fault retires the context; close the root with it.
+        context.set_on_retired(root.close)
         try:
             mounted = context.mount(component, *args)
             _sync_direct_root(host, mounted)
