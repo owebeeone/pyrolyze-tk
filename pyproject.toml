@@ -33,7 +33,7 @@ dependencies = ["pyrolyze>=0.1.0,<0.2", "frozendict>=2,<3"]
 
 [project.urls]
 Homepage = "https://github.com/owebeeone/pyrolyze-tk"
-Documentation = "https://github.com/owebeeone/pyrolyze/tree/main/docs/user"
+Documentation = "https://owebeeone.github.io/pyrolyze/"
 Source = "https://github.com/owebeeone/pyrolyze-tk"
 "Bug Tracker" = "https://github.com/owebeeone/pyrolyze-tk/issues"
 
