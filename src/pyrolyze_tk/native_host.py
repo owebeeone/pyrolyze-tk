@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from queue import Empty, SimpleQueue
+import threading
 from typing import Any, Sequence
 
-from pyrolyze.api import UIElement
+from pyrolyze.api import ComponentMetadata, UIElement
+from pyrolyze.backends.mountable_engine import MountedMountableNode
+from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
 from pyrolyze_tk.engine import MountedWidgetNode, TkinterWidgetEngine
 from pyrolyze_tk.generated_library import TkinterUiLibrary
 
@@ -89,7 +94,10 @@ def create_host(title: str = "PyRolyze tkinter") -> NativeTkinterHost:
     root.title(title)
     return NativeTkinterHost(
         root=root,
-        engine=TkinterWidgetEngine(TkinterUiLibrary.WIDGET_SPECS),
+        engine=TkinterWidgetEngine(
+            TkinterUiLibrary.WIDGET_SPECS,
+            default_root_master=root,
+        ),
     )
 
 
@@ -102,6 +110,32 @@ def _with_host_master(host: NativeTkinterHost, element: UIElement) -> UIElement:
     if "master" in element.props:
         return element
     return replace(element, props={**element.props, "master": host.root})
+
+
+def _attach_root_widget(host: NativeTkinterHost, previous_widget: Any | None) -> None:
+    if previous_widget is not None and previous_widget is not host.root_widget:
+        try:
+            if previous_widget.winfo_manager() == "pack":
+                previous_widget.pack_forget()
+        except Exception:
+            pass
+    if host.root_widget is not None:
+        if host.root_widget.winfo_manager() != "pack":
+            host.root_widget.pack(fill="both", expand=True)
+        else:
+            host.root_widget.pack_configure(fill="both", expand=True)
+    if host._shown:
+        host.root.deiconify()
+
+
+def _sync_direct_root(host: NativeTkinterHost, mounted: MountedMountableNode) -> None:
+    previous_widget = host.root_widget
+    if host.root_node is None:
+        host.root_node = host.engine._to_widget_node(mounted)
+    else:
+        host.engine._sync_widget_node(host.root_node, mounted)
+    host.root_widget = host.root_node.widget
+    _attach_root_widget(host, previous_widget)
 
 
 def reconcile_window_content(
@@ -129,20 +163,175 @@ def reconcile_window_content(
             call_site_id=element.call_site_id,
         )
     host.root_widget = host.root_node.widget
-    if previous_widget is not None and previous_widget is not host.root_widget:
-        try:
-            if previous_widget.winfo_manager() == "pack":
-                previous_widget.pack_forget()
-        except Exception:
-            pass
-    if host.root_widget is not None:
-        if host.root_widget.winfo_manager() != "pack":
-            host.root_widget.pack(fill="both", expand=True)
-        else:
-            host.root_widget.pack_configure(fill="both", expand=True)
-    if host._shown:
-        host.root.deiconify()
+    _attach_root_widget(host, previous_widget)
     return host.root_node
 
 
-__all__ = ["NativeTkinterHost", "create_host", "reconcile_window_content"]
+@dataclass(slots=True, eq=False)
+class TkRoot:
+    """One mounted root component: its Tk host, render context, and flushes."""
+
+    host: NativeTkinterHost
+    context: RenderContext | DirectRenderContext
+    closed: bool = False
+    _flush_depth: int = field(default=0, init=False, repr=False)
+    _ui_thread_id: int = field(default_factory=threading.get_ident, init=False, repr=False)
+    _pending: SimpleQueue[Callable[[], None]] = field(default_factory=SimpleQueue, init=False, repr=False)
+    _drain_scheduled: bool = field(default=False, init=False, repr=False)
+    _drain_job: str | None = field(default=None, init=False, repr=False)
+    _poll_job: str | None = field(default=None, init=False, repr=False)
+
+    @property
+    def _is_direct(self) -> bool:
+        return isinstance(self.context, DirectRenderContext)
+
+    @property
+    def widget(self) -> Any | None:
+        return self.host.root_widget
+
+    def reconcile(self) -> None:
+        if self._is_direct:
+            return
+        assert isinstance(self.context, RenderContext)
+        reconcile_window_content(self.host, self.context.committed_ui())
+
+    def _start_poll(self) -> None:
+        if not self.closed and self._poll_job is None:
+            self._poll_job = self.host.root.after(16, self._poll)
+
+    def _poll(self) -> None:
+        self._poll_job = None
+        if self.closed:
+            return
+        self.drain()
+        if not self.closed:
+            self._poll_job = self.host.root.after(16, self._poll)
+
+    def _run_flush(self, flush: Callable[[], None]) -> None:
+        if self.closed:
+            return
+        self._flush_depth += 1
+        try:
+            flush()
+        finally:
+            self._flush_depth -= 1
+            if self.closed and self._flush_depth == 0:
+                self._retire()
+        if not self.closed and not self._is_direct:
+            self.reconcile()
+
+    def drain(self) -> None:
+        self._drain_scheduled = False
+        self._drain_job = None
+        for _ in range(64):
+            if self.closed:
+                return
+            try:
+                flush = self._pending.get_nowait()
+            except Empty:
+                break
+            self._run_flush(flush)
+
+    def post_flush(self, flush: Callable[[], None]) -> None:
+        if self.closed:
+            return
+        self._pending.put(flush)
+        if threading.get_ident() == self._ui_thread_id and not self._drain_scheduled:
+            self._drain_scheduled = True
+            try:
+                self._drain_job = self.host.root.after(0, self.drain)
+            except Exception:
+                self._drain_scheduled = False
+                self._drain_job = None
+
+    def close(self) -> None:
+        """Retire the mounted tree, close app contexts, and destroy the Tk root."""
+        if self.closed:
+            return
+        self.closed = True
+        if self._flush_depth:
+            return
+        self._retire()
+
+    def _retire(self) -> None:
+        for job in (self._drain_job, self._poll_job):
+            if job is not None:
+                try:
+                    self.host.root.after_cancel(job)
+                except Exception:
+                    pass
+        self._drain_job = None
+        self._poll_job = None
+        self._drain_scheduled = False
+        try:
+            self.context.unmount()
+        finally:
+            if self._is_direct:
+                # DirectRenderContext.unmount() owns native teardown; clear
+                # host.root_node so host.close() only destroys the Tk root.
+                self.host.root_node = None
+                self.host.root_widget = None
+            try:
+                self.context.close_app_contexts()
+            finally:
+                self.host.close()
+
+
+def mount_root(
+    component: Any,
+    *args: Any,
+    title: str = "PyRolyze tkinter",
+    configure_store: Callable[[AppContextStore], None] | None = None,
+) -> TkRoot:
+    """Mount ``component(*args)`` as a root in a new native Tk host."""
+    meta = getattr(component, "_pyrolyze_meta", None)
+    if not isinstance(meta, ComponentMetadata) or meta._func is None:
+        raise RuntimeError(
+            f"component {getattr(component, '__name__', repr(component))} "
+            "was not compiled by PyRolyze"
+        )
+    if is_direct_mode():
+        host = create_host(title=title)
+        store = AppContextStore(host_app=host.root)
+        if configure_store is not None:
+            configure_store(store)
+        context = DirectRenderContext(
+            engine=host.engine._engine,
+            app_context_store=store,
+            on_root_replaced=lambda replaced: _sync_direct_root(host, replaced),
+        )
+        root = TkRoot(host=host, context=context)
+        context.set_flush_poster(root.post_flush)
+        try:
+            mounted = context.mount(component, *args)
+            _sync_direct_root(host, mounted)
+            root._start_poll()
+        except BaseException:
+            root.close()
+            raise
+        return root
+
+    host = create_host(title=title)
+    store = AppContextStore(host_app=host.root)
+    if configure_store is not None:
+        configure_store(store)
+    context_tx = RenderContext(app_context_store=store)
+    root = TkRoot(host=host, context=context_tx)
+    context_tx.set_flush_poster(root.post_flush)
+    try:
+        context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
+        root.reconcile()
+        root._start_poll()
+    except BaseException:
+        root.close()
+        raise
+    return root
+
+
+__all__ = [
+    "NativeTkinterHost",
+    "TkRoot",
+    "create_host",
+    "mount_root",
+    "reconcile_window_content",
+]

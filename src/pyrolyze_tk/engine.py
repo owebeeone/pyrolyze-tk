@@ -27,10 +27,55 @@ class MountedWidgetNode:
     _mountable_node: MountedMountableNode | None = field(default=None, repr=False)
 
 
+class _TkinterMountableEngine(MountableEngine):
+    def __init__(
+        self,
+        widget_specs: Mapping[str, UiWidgetSpec],
+        *,
+        default_root_master: Any | None = None,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(widget_specs, **kwargs)
+        self._default_root_master = default_root_master
+
+    def direct_create_node(
+        self,
+        kind: str,
+        props: Mapping[str, Any],
+        *,
+        slot_id: Any,
+        call_site_id: int | str | None = None,
+        parent: object | None = None,
+        mount_point: Any | None = None,
+        fire_on_mount: bool = True,
+    ) -> MountedMountableNode:
+        if "master" not in props:
+            spec = self._spec_for(kind)
+            if "master" in spec.constructor_params:
+                master = parent if parent is not None else self._default_root_master
+                if master is not None:
+                    props = {**props, "master": master}
+        return super().direct_create_node(
+            kind,
+            props,
+            slot_id=slot_id,
+            call_site_id=call_site_id,
+            parent=parent,
+            mount_point=mount_point,
+            fire_on_mount=fire_on_mount,
+        )
+
+
 class TkinterWidgetEngine:
-    def __init__(self, widget_specs: Mapping[str, UiWidgetSpec]):
-        self._engine = MountableEngine(
+    def __init__(
+        self,
+        widget_specs: Mapping[str, UiWidgetSpec],
+        *,
+        default_root_master: Any | None = None,
+    ):
+        self._engine = _TkinterMountableEngine(
             widget_specs,
+            default_root_master=default_root_master,
             read_current_prop_value=self._read_current_prop_value,
             connect_event_signal=self._connect_event_signal,
             dispose_mountable=_dispose_widget,
