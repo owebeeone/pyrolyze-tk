@@ -45,8 +45,10 @@ def test_window_root_and_close_requests(mode: str) -> None:
                 Window("Peer")
 
         @pyrolyze
-        def standalone():
-            Window("Standalone")
+        def standalone(controls):
+            min_width, set_min_width = use_state(300)
+            controls["set_min_width"] = set_min_width
+            Window("Standalone", min_width=min_width, min_height=220)
         """
         ns = load_transformed_namespace(dedent(source), module_name="tk_windows_test")
         controls = {}
@@ -125,13 +127,21 @@ def test_window_root_and_close_requests(mode: str) -> None:
         finally:
             root.close()
 
-        standalone_root = mount_root(ns["standalone"])
+        standalone_root = mount_root(ns["standalone"], controls)
         try:
             (standalone,) = standalone_root.windows
             assert standalone_root.widget is standalone
             standalone_root.host.show()
             standalone_root.host.root.update()
             assert standalone.state() == "normal"
+            assert standalone.minsize() == (300, 220)
+            controls["set_min_width"](520)
+            standalone_root.host.root.update()
+            assert standalone.winfo_width() >= 520
+            assert standalone.minsize() == (520, 220)
+            controls["set_min_width"](0)
+            standalone_root.host.root.update()
+            assert standalone.minsize()[0] < 300 and standalone.minsize()[1] == 220
             request_close(standalone)
             standalone_root.host.show()
             assert standalone.state() == "withdrawn"

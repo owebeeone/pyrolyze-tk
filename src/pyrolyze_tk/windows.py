@@ -17,6 +17,8 @@ class TkWindow(Toplevel):
         self.withdraw()
         self._width = 480
         self._height = 320
+        self._min_width = 0
+        self._min_height = 0
         self._shown = False
         self._closed = False
         self._center_on_show = False
@@ -35,6 +37,14 @@ class TkWindow(Toplevel):
     def set_height(self, height: int) -> None:
         self._height = height
         self.geometry(f"{self._width}x{self._height}")
+
+    def set_min_width(self, width: int) -> None:
+        self._min_width = width
+        self.minsize(width, self._min_height)
+
+    def set_min_height(self, height: int) -> None:
+        self._min_height = height
+        self.minsize(self._min_width, height)
 
     def set_center(self, center: bool) -> None:
         self._cancel_center_job()
@@ -83,7 +93,7 @@ class TkWindow(Toplevel):
         if self._shown or self._closed:
             return
         if self._center_on_show:
-            self._center_on_screen(self._width, self._height)
+            self._center_on_screen(max(self._width, self._min_width), max(self._height, self._min_height))
             self._center_on_show = False
         self._shown = True
         self.deiconify()
