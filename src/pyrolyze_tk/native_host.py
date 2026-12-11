@@ -330,6 +330,17 @@ class TkRoot:
                 self.host.close()
 
 
+def _configure_authored_mounts(store: AppContextStore, engine: Any) -> None:
+    try:
+        from pyrolyze.runtime.authored_mounts import AUTHORED_MOUNT_ENGINE, AUTHORED_MOUNT_ROOT_LIMIT
+    except ModuleNotFoundError as error:
+        if error.name != "pyrolyze.runtime.authored_mounts":
+            raise
+        return
+    store.provide(AUTHORED_MOUNT_ENGINE, engine)
+    store.provide(AUTHORED_MOUNT_ROOT_LIMIT, 1)
+
+
 def mount_root(
     component: Any,
     *args: Any,
@@ -346,6 +357,7 @@ def mount_root(
     if is_direct_mode():
         host = create_host(title=title)
         store = AppContextStore(host_app=host.root)
+        _configure_authored_mounts(store, host.engine._engine)
         if configure_store is not None:
             configure_store(store)
         context = DirectRenderContext(
@@ -369,6 +381,7 @@ def mount_root(
 
     host = create_host(title=title)
     store = AppContextStore(host_app=host.root)
+    _configure_authored_mounts(store, host.engine._engine)
     if configure_store is not None:
         configure_store(store)
     context_tx = RenderContext(app_context_store=store)

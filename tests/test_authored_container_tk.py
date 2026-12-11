@@ -264,3 +264,72 @@ def test_tk_authored_container_root_switch_keeps_body(mode: str) -> None:
         """,
         mode,
     )
+
+
+@pytest.mark.parametrize("mode", _MODES)
+def test_tk_authored_routes_preflight_geometry_managers(mode: str) -> None:
+    _run_tk(
+        """
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_tk.native_host import mount_root
+
+        SOURCE = '''
+        #@pyrolyze
+        from pyrolyze.api import advertise_mount, mount, mount_key, pyrolyze, use_state
+        from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+        @pyrolyze
+        def panel(control):
+            geometry, set_geometry = use_state("pack")
+            control["set_geometry"] = set_geometry
+            with Tk.CFrame():
+                if geometry == "grid":
+                    advertise_mount("first", target=Tk.mounts.grid(row=0, column=0), expose=True)
+                else:
+                    advertise_mount("first", target=Tk.mounts.pack(), expose=True)
+                if geometry != "pack":
+                    advertise_mount("second", target=Tk.mounts.grid(row=1, column=0), expose=True)
+                else:
+                    advertise_mount("second", target=Tk.mounts.pack(), expose=True)
+
+        @pyrolyze
+        def app(control):
+            with Tk.CFrame():
+                with panel(control):
+                    with mount(mount_key("first")):
+                        Tk.CTtkLabel(text="First")
+                    with mount(mount_key("second")):
+                        Tk.CTtkLabel(text="Second")
+        '''
+
+        ns = load_transformed_namespace(SOURCE, module_name="tests.tk_authored_geometry")
+        control = {}
+        root = mount_root(ns["app"], control)
+        try:
+            (panel,) = root.widget.pack_slaves()
+            children = panel.pack_slaves()
+            assert [widget.cget("text") for widget in children] == ["First", "Second"]
+            control["set_geometry"]("mixed")
+            try:
+                root.context.run_pending_invalidations()
+            except ValueError as error:
+                message = str(error)
+                assert "panel" in message and "first" in message and "second" in message
+                assert "both pack and grid" in message
+            else:
+                raise AssertionError("mutually exclusive geometry managers were accepted")
+            assert panel.pack_slaves() == children
+            assert not panel.grid_slaves()
+            control["set_geometry"]("grid")
+            root.context.run_pending_invalidations()
+            root.reconcile()
+            assert set(panel.grid_slaves()) == set(children)
+            control["set_geometry"]("pack")
+            root.context.run_pending_invalidations()
+            root.reconcile()
+            assert panel.pack_slaves() == children
+        finally:
+            root.close()
+        """,
+        mode,
+    )

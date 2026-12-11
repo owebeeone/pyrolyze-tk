@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping
 
 from pyrolyze.api import MISSING, UIElement
-from pyrolyze.backends.model import AccessorKind, MountPointSpec, UiEventSpec, UiWidgetSpec
+from pyrolyze.backends.model import AccessorKind, MountPointSpec, MountState, UiEventSpec, UiWidgetSpec
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode, MountableNodeKey
 
 try:
@@ -45,6 +45,41 @@ class _TkinterMountableEngine(MountableEngine):
     ) -> None:
         super().__init__(widget_specs, **kwargs)
         self._default_root_master = default_root_master
+
+    @staticmethod
+    def _geometry_managers(states: Mapping[tuple[object, ...], MountState]) -> set[str]:
+        return {
+            state.mount_point.name
+            for state in states.values()
+            if state.objects and state.mount_point.name in ("pack", "grid")
+        }
+
+    def _validate_planned_host(
+        self, spec: UiWidgetSpec, states: Mapping[tuple[object, ...], MountState]
+    ) -> None:
+        if len(self._geometry_managers(states)) > 1:
+            raise ValueError(f"{spec.kind} cannot use both pack and grid for its children")
+
+    def _apply_child_mount_states(
+        self,
+        parent: object,
+        child_nodes: list[MountedMountableNode],
+        mount_states: Mapping[tuple[object, ...], MountState],
+        old_mount_states: Mapping[tuple[object, ...], MountState] | None,
+    ) -> None:
+        if old_mount_states:
+            previous = self._geometry_managers(old_mount_states)
+            next_managers = self._geometry_managers(mount_states)
+            if previous and next_managers and previous.isdisjoint(next_managers):
+                # Moving the same child to the next geometry manager still
+                # requires forgetting its attachment to the previous manager.
+                retained = {
+                    key: state for key, state in old_mount_states.items()
+                    if state.mount_point.name not in previous
+                }
+                super()._apply_child_mount_states(parent, child_nodes, retained, old_mount_states)
+                old_mount_states = retained
+        super()._apply_child_mount_states(parent, child_nodes, mount_states, old_mount_states)
 
     def direct_create_node(
         self,
