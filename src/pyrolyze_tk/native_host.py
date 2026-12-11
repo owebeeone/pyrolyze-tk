@@ -52,6 +52,7 @@ class NativeTkinterHost:
     root_node: MountedWidgetNode | None = None
     root_widget: Any | None = None
     _shown: bool = False
+    _root_is_empty: bool = False
 
     @property
     def windows(self) -> tuple[Any, ...]:
@@ -65,6 +66,8 @@ class NativeTkinterHost:
 
     def show(self) -> None:
         self._shown = True
+        if self._root_is_empty:
+            return
         node = self.root_node
         if node is not None:
             if node.spec.kind == WINDOW_ROOT_KIND:
@@ -76,6 +79,12 @@ class NativeTkinterHost:
                 node.widget.present()
                 return
         self.root.deiconify()
+
+    def _clear_application_root(self) -> None:
+        self.root_node = None
+        self.root_widget = None
+        self._root_is_empty = True
+        self.root.withdraw()
 
     def run(self) -> int:
         self.show()
@@ -94,6 +103,7 @@ class NativeTkinterHost:
         self.root_node = None
         self.root_widget = None
         self._shown = False
+        self._root_is_empty = False
         try:
             if root_node is not None:
                 self.engine.unmount(root_node)
@@ -143,6 +153,7 @@ def _with_host_master(host: NativeTkinterHost, element: UIElement) -> UIElement:
 def _attach_root_widget(host: NativeTkinterHost, previous_widget: Any | None) -> None:
     node = host.root_node
     assert node is not None
+    host._root_is_empty = False
     host.root_widget = None if node.spec.kind == WINDOW_ROOT_KIND else node.widget
     if previous_widget is not None and previous_widget is not host.root_widget:
         try:
@@ -203,6 +214,7 @@ class TkRoot:
     host: NativeTkinterHost
     context: RenderContext | DirectRenderContext
     closed: bool = False
+    _allow_empty_root: bool = field(default=False, init=False)
     _flush_depth: int = field(default=0, init=False, repr=False)
     _ui_thread_id: int = field(default_factory=threading.get_ident, init=False, repr=False)
     _pending: SimpleQueue[Callable[[], None]] = field(default_factory=SimpleQueue, init=False, repr=False)
@@ -227,7 +239,14 @@ class TkRoot:
         if self._is_direct:
             return
         assert isinstance(self.context, RenderContext)
-        reconcile_window_content(self.host, self.context.committed_ui())
+        elements = self.context.committed_ui()
+        if self._allow_empty_root and not elements:
+            previous = self.host.root_node
+            if previous is not None:
+                self.host._clear_application_root()
+                self.host.engine.unmount(previous)
+            return
+        reconcile_window_content(self.host, elements)
 
     def _start_poll(self) -> None:
         if not self.closed and self._poll_job is None:
@@ -346,20 +365,33 @@ def mount_root(
     *args: Any,
     title: str = "PyRolyze tkinter",
     configure_store: Callable[[AppContextStore], None] | None = None,
+    allow_empty_root: bool = False,
 ) -> TkRoot:
-    """Mount ``component(*args)`` as a root in a new native Tk host."""
+    """Mount ``component(*args)`` as a root in a new native Tk host.
+
+    Set ``allow_empty_root=True`` to permit an empty render after the initial
+    mount. Tk keeps its event loop available for later updates until the app
+    explicitly closes or quits.
+    """
     meta = getattr(component, "_pyrolyze_meta", None)
     if not isinstance(meta, ComponentMetadata) or meta._func is None:
         raise RuntimeError(
             f"component {getattr(component, '__name__', repr(component))} "
             "was not compiled by PyRolyze"
         )
-    if is_direct_mode():
-        host = create_host(title=title)
-        store = AppContextStore(host_app=host.root)
-        _configure_authored_mounts(store, host.engine._engine)
-        if configure_store is not None:
-            configure_store(store)
+    direct = is_direct_mode()
+    empty_root_key = None
+    if allow_empty_root:
+        try:
+            from pyrolyze.runtime.authored_mounts import ON_APPLICATION_ROOT_EMPTIED as empty_root_key
+        except ImportError as error:
+            raise RuntimeError("allow_empty_root requires a Pyrolyze runtime with empty root support") from error
+    host = create_host(title=title)
+    store = AppContextStore(host_app=host.root)
+    _configure_authored_mounts(store, host.engine._engine)
+    if configure_store is not None:
+        configure_store(store)
+    if direct:
         context = DirectRenderContext(
             engine=host.engine._engine,
             app_context_store=store,
@@ -372,6 +404,8 @@ def mount_root(
         try:
             mounted = context.mount(component, *args)
             _sync_direct_root(host, mounted)
+            if empty_root_key is not None:
+                store.provide(empty_root_key, host._clear_application_root)
             host.root.protocol("WM_DELETE_WINDOW", root.close)
             root._start_poll()
         except BaseException:
@@ -379,11 +413,6 @@ def mount_root(
             raise
         return root
 
-    host = create_host(title=title)
-    store = AppContextStore(host_app=host.root)
-    _configure_authored_mounts(store, host.engine._engine)
-    if configure_store is not None:
-        configure_store(store)
     context_tx = RenderContext(app_context_store=store)
     root = TkRoot(host=host, context=context_tx)
     context_tx.set_flush_poster(root.post_flush)
@@ -394,6 +423,9 @@ def mount_root(
         root_dirty_state = dirtyof(**{name: False for name in meta.param_names})
         context_tx.mount(lambda: meta._func(context_tx, root_dirty_state, *args))
         root.reconcile()
+        if empty_root_key is not None:
+            store.provide(empty_root_key, host._clear_application_root)
+            root._allow_empty_root = True
         host.root.protocol("WM_DELETE_WINDOW", root.close)
         root._start_poll()
     except BaseException:

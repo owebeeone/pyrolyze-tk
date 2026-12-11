@@ -13,6 +13,104 @@ pytest.importorskip("tkinter")
 
 
 @pytest.mark.parametrize("mode", ["transactional", "direct"])
+def test_empty_root_is_opt_in_and_can_reopen_during_event_loop(mode: str) -> None:
+    script = dedent('''
+        from textwrap import dedent
+
+        from pyrolyze.compiler import load_transformed_namespace
+        from pyrolyze_tk.native_host import mount_root
+
+        source = """
+        from pyrolyze.api import pyrolyze, use_effect, use_state
+        from pyrolyze.windows import Window
+
+        def observe(events):
+            events.append("app mounted")
+            return lambda: events.append("app unmounted")
+
+        @pyrolyze
+        def panel(events):
+            Window("Conditional", on_unmount=lambda _window: events.append("window unmounted"))
+
+        @pyrolyze
+        def app(controls, events, initially_open):
+            opened, set_opened = use_state(initially_open)
+            controls["set_opened"] = set_opened
+            use_effect(lambda: observe(events), deps=())
+            if opened:
+                with panel(events):
+                    pass
+        """
+        app = load_transformed_namespace(dedent(source), module_name="tk_empty_root")["app"]
+
+        controls = {}
+        root = mount_root(app, controls, [], True)
+        try:
+            controls["set_opened"](False)
+            try:
+                root.context.run_pending_invalidations()
+                root.reconcile()
+            except ValueError as error:
+                assert "received 0" in str(error)
+            else:
+                raise AssertionError("empty render accepted without the flag")
+        finally:
+            root.close()
+
+        try:
+            mount_root(app, {}, [], False, allow_empty_root=True)
+        except ValueError as error:
+            assert "received 0" in str(error)
+        else:
+            raise AssertionError("the flag allowed an empty initial mount")
+
+        events = []
+        root = mount_root(app, controls, events, True, allow_empty_root=True)
+        host = root.host.root
+        original = root.widget
+        setter = controls["set_opened"]
+        finished = []
+
+        def remove():
+            assert original.state() == "normal"
+            setter(False)
+            host.after(35, reopen)
+
+        def reopen():
+            assert root.windows == () and root.widget is None and not root.closed
+            assert not original.winfo_exists() and host.state() == "withdrawn"
+            assert events == ["app mounted", "window unmounted"]
+            setter(True)
+            host.after(35, finish)
+
+        def finish():
+            assert root.widget is not original and root.widget.state() == "normal"
+            assert events == ["app mounted", "window unmounted"]
+            finished.append(True)
+            host.quit()
+
+        try:
+            host.after(0, remove)
+            watchdog = host.after(2000, host.quit)
+            root.host.run()
+            assert finished == [True]
+            host.after_cancel(watchdog)
+        finally:
+            root.close()
+        assert events == ["app mounted", "window unmounted", "app unmounted", "window unmounted"]
+    ''')
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        env={**os.environ, "PYROLYZE_RUNTIME_MODE": mode},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=25,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("mode", ["transactional", "direct"])
 def test_window_root_and_close_requests(mode: str) -> None:
     script = dedent('''
         import tkinter as tk
