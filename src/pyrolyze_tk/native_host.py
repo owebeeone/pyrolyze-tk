@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import ChainMap
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from queue import Empty, SimpleQueue
@@ -12,7 +13,7 @@ from typing import Any, Sequence
 from pyrolyze.api import ComponentMetadata, UIElement
 from pyrolyze.backends.mountable_engine import MountedMountableNode
 from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
-from pyrolyze_tk.engine import MountedWidgetNode, TkinterWidgetEngine
+from pyrolyze_tk.engine import WINDOW_KIND, WINDOW_ROOT_KIND, MountedWidgetNode, TkinterWidgetEngine
 from pyrolyze_tk.generated_library import TkinterUiLibrary
 
 
@@ -52,9 +53,29 @@ class NativeTkinterHost:
     root_widget: Any | None = None
     _shown: bool = False
 
+    @property
+    def windows(self) -> tuple[Any, ...]:
+        node = self.root_node
+        if node is not None:
+            if node.spec.kind == WINDOW_ROOT_KIND:
+                return node.widget.windows
+            if node.spec.kind == WINDOW_KIND:
+                return (node.widget,)
+        return ()
+
     def show(self) -> None:
-        self.root.deiconify()
         self._shown = True
+        node = self.root_node
+        if node is not None:
+            if node.spec.kind == WINDOW_ROOT_KIND:
+                self.root.withdraw()
+                node.widget.show()
+                return
+            if node.spec.kind == WINDOW_KIND:
+                self.root.withdraw()
+                node.widget.present()
+                return
+        self.root.deiconify()
 
     def run(self) -> int:
         self.show()
@@ -91,12 +112,18 @@ def create_host(title: str = "PyRolyze tkinter") -> NativeTkinterHost:
             raise
         raise RuntimeError("Pyrolyze Tk requires Python with Tcl/Tk support") from error
 
+    specs = TkinterUiLibrary.WIDGET_SPECS
+    if WINDOW_KIND is not None:
+        from .windows import window_specs
+
+        specs = ChainMap(window_specs(), specs)
+
     root = _create_tk_root(tk)
     root.title(title)
     return NativeTkinterHost(
         root=root,
         engine=TkinterWidgetEngine(
-            TkinterUiLibrary.WIDGET_SPECS,
+            specs,
             default_root_master=root,
         ),
     )
@@ -108,25 +135,28 @@ def _with_host_master(host: NativeTkinterHost, element: UIElement) -> UIElement:
     Without this the widget is created against ``tkinter._default_root``, i.e.
     whichever ``Tk()`` exists first, so a second host renders into another window.
     """
-    if "master" in element.props:
+    if element.kind == WINDOW_ROOT_KIND or "master" in element.props:
         return element
     return replace(element, props={**element.props, "master": host.root})
 
 
 def _attach_root_widget(host: NativeTkinterHost, previous_widget: Any | None) -> None:
+    node = host.root_node
+    assert node is not None
+    host.root_widget = None if node.spec.kind == WINDOW_ROOT_KIND else node.widget
     if previous_widget is not None and previous_widget is not host.root_widget:
         try:
             if previous_widget.winfo_manager() == "pack":
                 previous_widget.pack_forget()
         except Exception:
             pass
-    if host.root_widget is not None:
+    if host.root_widget is not None and node.spec.kind != WINDOW_KIND:
         if host.root_widget.winfo_manager() != "pack":
             host.root_widget.pack(fill="both", expand=True)
         else:
             host.root_widget.pack_configure(fill="both", expand=True)
     if host._shown:
-        host.root.deiconify()
+        host.show()
 
 
 def _sync_direct_root(host: NativeTkinterHost, mounted: MountedMountableNode) -> None:
@@ -135,7 +165,6 @@ def _sync_direct_root(host: NativeTkinterHost, mounted: MountedMountableNode) ->
         host.root_node = host.engine._to_widget_node(mounted)
     else:
         host.engine._sync_widget_node(host.root_node, mounted)
-    host.root_widget = host.root_node.widget
     _attach_root_widget(host, previous_widget)
 
 
@@ -163,7 +192,6 @@ def reconcile_window_content(
             slot_id=element.slot_id,
             call_site_id=element.call_site_id,
         )
-    host.root_widget = host.root_node.widget
     _attach_root_widget(host, previous_widget)
     return host.root_node
 
@@ -189,6 +217,11 @@ class TkRoot:
     @property
     def widget(self) -> Any | None:
         return self.host.root_widget
+
+    @property
+    def windows(self) -> tuple[Any, ...]:
+        """The native top-level windows declared by this root."""
+        return self.host.windows
 
     def reconcile(self) -> None:
         if self._is_direct:

@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping
 
 from pyrolyze.api import MISSING, UIElement
-from pyrolyze.backends.model import AccessorKind, UiEventSpec, UiWidgetSpec
+from pyrolyze.backends.model import AccessorKind, MountPointSpec, UiEventSpec, UiWidgetSpec
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode, MountableNodeKey
+
+try:
+    from pyrolyze.backends.windows import WINDOW_KIND, WINDOW_ROOT_KIND
+except ModuleNotFoundError as error:
+    if error.name != "pyrolyze.backends.windows":
+        raise
+    # Legacy view roots also run with core versions predating the window API.
+    WINDOW_KIND = WINDOW_ROOT_KIND = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,13 +54,15 @@ class _TkinterMountableEngine(MountableEngine):
         slot_id: Any,
         call_site_id: int | str | None = None,
         parent: object | None = None,
-        mount_point: Any | None = None,
+        mount_point: MountPointSpec | None = None,
         fire_on_mount: bool = True,
     ) -> MountedMountableNode:
         if "master" not in props:
             spec = self._spec_for(kind)
             if "master" in spec.constructor_params:
-                master = parent if parent is not None else self._default_root_master
+                master = parent
+                if master is None or (kind == WINDOW_KIND and not _is_window(master)):
+                    master = self._default_root_master
                 if master is not None:
                     props = {**props, "master": master}
         return super().direct_create_node(
@@ -63,6 +73,27 @@ class _TkinterMountableEngine(MountableEngine):
             parent=parent,
             mount_point=mount_point,
             fire_on_mount=fire_on_mount,
+        )
+
+    def _with_implicit_parent_constructor_props(
+        self,
+        element: UIElement,
+        *,
+        parent: object,
+        mount_point: MountPointSpec,
+    ) -> UIElement:
+        if "master" not in element.props and "master" in self._spec_for(element.kind).constructor_params:
+            if element.kind == WINDOW_KIND:
+                master = parent if _is_window(parent) else self._default_root_master
+                return replace(element, props={**element.props, "master": master})
+            if (
+                WINDOW_KIND is not None
+                and mount_point.sync_method_name == "sync_content"
+                and _is_window(parent)
+            ):
+                return replace(element, props={**element.props, "master": parent})
+        return super()._with_implicit_parent_constructor_props(
+            element, parent=parent, mount_point=mount_point
         )
 
 
@@ -194,6 +225,12 @@ class TkinterWidgetEngine:
         raise AttributeError(
             f"{type(mountable).__name__} has no supported tkinter event hookup for {signal_name!r}"
         )
+
+
+def _is_window(parent: object) -> bool:
+    from .windows import TkWindow
+
+    return isinstance(parent, TkWindow)
 
 
 def _dispose_widget(widget: object) -> None:
