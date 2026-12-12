@@ -16,19 +16,10 @@ checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
 github_notes = """
-The Tk backend renders PyRolyze components as native tkinter and ttk widgets.
-Install with `python -m pip install pyrolyze-tk=={python_version}`. Requires
-PyRolyze 0.1.2 or later (below 0.2) and Python 3.12 or later with Tcl/Tk.
+The Tk backend {tag} supports reactive windows, close requests and minimum
+sizes. With PyRolyze 0.1.4, `mount_root` also supports composite containers
+and forwarded mounts. Set `allow_empty_root=True` to let a running app
+temporarily render no root. The default behavior is unchanged.
 
-Documentation: https://owebeeone.github.io/pyrolyze/
-
-What's new in 0.1.1:
-- `mount_root` mounts a component in a new Tk host, with `configure_store=`
-  for sessions such as GRIP, and builds a Direct Mode root when Direct Mode
-  is selected (opt-in and provisional; Transactional Mode stays the default).
-- Re-rendering the root no longer re-runs children whose only inputs are the
-  root's unchanged arguments.
-- Fixes for closing the window.
-
-See the [quickstart](https://github.com/owebeeone/pyrolyze-tk/blob/{tag}/README.md) for a reactive counter.
+[Tk quickstart](https://github.com/owebeeone/pyrolyze-tk/blob/{tag}/README.md)
 """
