@@ -1,0 +1,213 @@
+#@pyrolyze
+"""Tk notebook panes and owned floating windows for Magic Tabs."""
+
+from functools import partial
+from tkinter import Event, TclError
+from tkinter.ttk import Frame, Notebook
+from typing import Literal
+
+from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, use_effect, use_memo
+from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, TabId, Workbench
+from pyrolyze.windows import Window
+from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+
+def _hold_content(workbench: Workbench, tab_id: TabId, frame: Frame) -> None:
+    end = workbench.hold_presentation(tab_id)
+
+    def destroyed(event: Event) -> None:
+        # The engine has run native unmount handlers by the time Tk destroys
+        # this frame. Destruction is synchronous even after mainloop returns.
+        if event.widget is frame:
+            end()
+
+    frame.bind("<Destroy>", destroyed, add=True)
+
+
+class _NotebookSelection:
+    def __init__(self, workbench: Workbench, region_id: str) -> None:
+        self._workbench = workbench
+        self._region_id = region_id
+        self._notebook: Notebook | None = None
+        self._pages: dict[str, TabId] = {}
+        self._wanted: TabId | None = None
+        self._projection_job: str | None = None
+        self._wheel_start: str | None = None
+        self._wheel_tag: str | None = None
+        self._wheel_bindings: dict[str, tuple[str, str]] = {}
+
+    def attach_page(self, tab_id: TabId, frame: Frame) -> None:
+        self._pages[str(frame)] = tab_id
+        _hold_content(self._workbench, tab_id, frame)
+
+    def detach_page(self, frame: Frame) -> None:
+        self._pages.pop(str(frame), None)
+
+    def mount(self, notebook: Notebook) -> None:
+        self._notebook = notebook
+        notebook.bind("<Button-1>", self._on_click, add=True)
+        notebook.bind("<Key-Left>", partial(self._on_cycle, -1), add=True)
+        notebook.bind("<Key-Right>", partial(self._on_cycle, 1), add=True)
+        notebook.bind("<Control-Key-Tab>", partial(self._on_cycle, 1), add=True)
+        notebook.bind("<Control-Shift-Key-Tab>", partial(self._on_cycle, -1), add=True)
+        notebook.bind("<Control-Key-ISO_Left_Tab>", partial(self._on_cycle, -1), add=True)
+        self._bind_wheel(notebook)
+        self.project(self._wanted)
+
+    def unmount(self, notebook: Notebook) -> None:
+        if self._notebook is notebook:
+            self._cancel_projection()
+            self._unbind_wheel(notebook)
+            self._notebook = None
+
+    def _bind_wheel(self, notebook: Notebook) -> None:
+        widget_class = notebook.winfo_class()
+        wheel_sequences = tuple(
+            sequence for sequence in notebook.bind_class(widget_class)
+            if sequence.endswith("MouseWheel>") or sequence in ("<TouchpadScroll>", "<Button-4>", "<Button-5>")
+        )
+        if not wheel_sequences:
+            return
+        # Let the native class choose the direction and target. Observe the
+        # result before toplevel bindings, without listening to virtual events
+        # that also fire during reconciliation.
+        tag = f"MagicTabsWheel:{notebook}"
+        self._wheel_tag = tag
+        tags = notebook.bindtags()
+        after_class = tags.index(widget_class) + 1
+        notebook.bindtags(tags[:after_class] + (tag,) + tags[after_class:])
+        for sequence in wheel_sequences:
+            before = notebook.bind(sequence, self._before_wheel, add=True)
+            after = notebook.bind_class(tag, sequence, self._after_wheel)
+            self._wheel_bindings[sequence] = (before, after)
+
+    def _unbind_wheel(self, notebook: Notebook) -> None:
+        tag = self._wheel_tag
+        if tag is None:
+            return
+        notebook.bindtags(tuple(bound for bound in notebook.bindtags() if bound != tag))
+        root = notebook.nametowidget(".")
+        for sequence, (before, after) in self._wheel_bindings.items():
+            notebook.unbind(sequence, before)
+            notebook.unbind_class(tag, sequence)
+            root.deletecommand(after)
+        self._wheel_bindings.clear()
+        self._wheel_start = None
+        self._wheel_tag = None
+
+    def _before_wheel(self, _event: Event) -> None:
+        if self._notebook is not None:
+            self._wheel_start = self._notebook.select()
+
+    def _after_wheel(self, _event: Event) -> None:
+        notebook = self._notebook
+        previous, self._wheel_start = self._wheel_start, None
+        if notebook is None or previous is None:
+            return
+        current = notebook.select()
+        if current != previous and not self._activate(current) and previous in notebook.tabs():
+            notebook.select(previous)
+        # The stock focus handler can run idle tasks during the gesture.
+        # If projection was deferred, let it consider the current model now.
+        self.project(self._wanted)
+
+    def _activate(self, page: str) -> bool:
+        tab_id = self._pages.get(page)
+        if tab_id is None:
+            return False
+        result = self._workbench.select(tab_id, from_region=self._region_id)
+        return not isinstance(result, Rejected)
+
+    def _on_click(self, event: Event) -> Literal["break"] | None:
+        notebook = self._notebook
+        if notebook is None:
+            return None
+        try:
+            index = notebook.index(f"@{event.x},{event.y}")
+        except (TclError, ValueError):
+            return None
+        page = notebook.tabs()[index]
+        if notebook.tab(page, "state") == "normal" and not self._activate(page):
+            return "break"
+        # Let the Notebook class binding handle native selection and focus.
+        return None
+
+    def _on_cycle(self, direction: int, _event: Event) -> Literal["break"] | None:
+        notebook = self._notebook
+        if notebook is None or not notebook.select():
+            return None
+        pages = notebook.tabs()
+        current = notebook.index("current")
+        for offset in range(1, len(pages)):
+            page = pages[(current + direction * offset) % len(pages)]
+            if notebook.tab(page, "state") == "normal":
+                if self._activate(page):
+                    notebook.select(page)
+                break
+        return "break"
+
+    def project(self, selected: TabId | None) -> None:
+        self._wanted = selected
+        self._cancel_projection()
+        notebook = self._notebook
+        if notebook is not None and selected is not None:
+            self._projection_job = notebook.after_idle(self._apply_selection)
+
+    def _cancel_projection(self) -> None:
+        if self._notebook is not None and self._projection_job is not None:
+            self._notebook.after_cancel(self._projection_job)
+            self._projection_job = None
+
+    def _apply_selection(self) -> None:
+        self._projection_job = None
+        notebook = self._notebook
+        selected = self._wanted
+        if notebook is None or selected is None or self._wheel_start is not None:
+            return
+        region = next((region for region in self._workbench.snapshot.regions if region.id == self._region_id), None)
+        if region is None or region.selected != selected:
+            return
+        for page in notebook.tabs():
+            if self._pages.get(page) == selected:
+                notebook.select(page)
+                return
+
+
+@pyrolyze
+def _Pane(workbench: Workbench, region: Region) -> None:
+    selection = use_memo(lambda: _NotebookSelection(workbench, region.id), deps=(workbench, region.id))
+    use_effect(lambda: selection.project(region.selected), deps=(selection, region.tabs, region.selected))
+    with Tk.CNotebook(on_mount=selection.mount, on_unmount=selection.unmount):
+        for tab in keyed(region.tabs, key=lambda tab: tab.id):
+            with mount(Tk.mounts.tab(text=tab.title)):
+                with Tk.CTtkFrame(on_mount=partial(selection.attach_page, tab.id),
+                                  on_unmount=selection.detach_page):
+                    advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)
+
+
+@pyrolyze
+def DockedTabs(workbench: Workbench, arrangement: Arrangement) -> None:
+    """Compose the workbench's docked notebooks side by side."""
+    with Tk.CTtkFrame():
+        for region in keyed(arrangement.regions, key=lambda region: region.id):
+            with mount(Tk.mounts.pack(side="left", fill="both", expand=True)):
+                with _Pane(workbench, region):
+                    for tab in keyed(region.tabs, key=lambda tab: tab.id):
+                        advertise_mount(tab.mount_name, target=mount_key(tab.mount_name), expose=True)
+
+
+def _request_close(workbench: Workbench, host: Floating) -> None:
+    workbench.request_window_close(host)
+
+
+@pyrolyze
+def FloatingTab(workbench: Workbench, host: Floating) -> None:
+    """Render one floating host alongside the app's FloatingOutlet registration.
+
+    Key the outlet loop by the Floating object. The content still uses the
+    logical tab ID, and only the current host can request re-docking.
+    """
+    tab = host.tab
+    with Window(tab.title, on_close_requested=partial(_request_close, workbench, host)):
+        with Tk.CTtkFrame(on_mount=partial(_hold_content, workbench, tab.id)):
+            advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)

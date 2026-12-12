@@ -55,3 +55,25 @@ def test_tab_text_titles_mounted_tabs() -> None:
     finally:
         ctx.close_app_contexts()
         host.close()
+
+
+@pytest.mark.parametrize("explicit_master", [False, True])
+def test_nested_notebook_tabs_choose_master(explicit_master: bool) -> None:
+    from pyrolyze.api import UIElement
+    from pyrolyze_tk.native_host import create_host, reconcile_window_content
+
+    try:
+        host = create_host("Nested notebook")
+    except Exception as error:
+        pytest.skip(f"Tk root unavailable: {error}")
+    try:
+        page_props = {"master": host.root} if explicit_master else {}
+        page = UIElement(kind="ttk_Frame", props=page_props)
+        notebook = UIElement(kind="Notebook", props={}, children=(page,))
+        frame = UIElement(kind="ttk_Frame", props={}, children=(notebook,))
+        reconcile_window_content(host, [frame])
+        widget, = host.root_widget.winfo_children()
+        tab, = widget.tabs()
+        assert widget.nametowidget(tab).master is (host.root if explicit_master else widget)
+    finally:
+        host.close()

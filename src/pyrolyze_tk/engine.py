@@ -121,6 +121,12 @@ class _TkinterMountableEngine(MountableEngine):
             if element.kind == WINDOW_KIND:
                 master = parent if _is_window(parent) else self._default_root_master
                 return replace(element, props={**element.props, "master": master})
+            if mount_point.name == "tab":
+                from tkinter.ttk import Notebook
+
+                if isinstance(parent, Notebook):
+                    # Notebook add/insert is outside the pack/grid parent handling.
+                    return replace(element, props={**element.props, "master": parent})
             if (
                 WINDOW_KIND is not None
                 and mount_point.sync_method_name == "sync_content"
