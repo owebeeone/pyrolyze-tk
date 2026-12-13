@@ -166,7 +166,10 @@ def _attach_root_widget(host: NativeTkinterHost, previous_widget: Any | None) ->
             host.root_widget.pack(fill="both", expand=True)
         else:
             host.root_widget.pack_configure(fill="both", expand=True)
-    if host._shown:
+    # Deiconifying an already visible Tk root on Windows steals focus from
+    # the current child on every transactional render.
+    if host._shown and (node.spec.kind in (WINDOW_KIND, WINDOW_ROOT_KIND)
+                        or previous_widget is not host.root_widget or not host.root.winfo_viewable()):
         host.show()
 
 
@@ -391,6 +394,8 @@ def mount_root(
     _configure_authored_mounts(store, host.engine._engine)
     if configure_store is not None:
         configure_store(store)
+    from pyrolyze.motion import MOTION_POLICY, _validate_policy
+    host.engine._engine.motion_policy = _validate_policy(store.get(MOTION_POLICY))
     if direct:
         context = DirectRenderContext(
             engine=host.engine._engine,

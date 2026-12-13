@@ -111,6 +111,77 @@ ordinary Python. PyRolyze also registers a pytest plugin that installs the
 hook before collection, so tests can import those modules directly; disable it
 with `pytest -p no:pyrolyze`.
 
+## Motion
+
+Use matching development checkouts of PyRolyze and this backend. Run
+`python examples/run_motion.py` to try the [native pack and grid example](examples/motion_ui.py).
+Reverse twice during a transition, try Spring, then switch to Reduced or Instant.
+Clicking a row increments its local counter and moves it to the top. Switching
+layout owners in this example recreates the rows.
+
+```python
+from pyrolyze.api import app_context_override, keyed, mount, pyrolyze, use_state
+from pyrolyze.motion import (
+    MOTION_POLICY, BackgroundMotion, ButtonMotion, Curve, LayoutMotion, Mode, Motion, MotionPolicy,
+)
+from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+from pyrolyze_tk.native_host import mount_root
+
+defaults = MotionPolicy(layout=LayoutMotion(duration_ms=180), button=ButtonMotion())
+
+@pyrolyze
+def list_view():
+    order, change = use_state(("Alpha", "Bravo", "Charlie"))
+    policy, replace = use_state(defaults)
+    with app_context_override[MOTION_POLICY](policy):
+        with Tk.CFrame():
+            with mount(Tk.mounts.pack(fill="x")):
+                Tk.CTtkButton(text="Reverse", on_command=lambda: change(order[::-1]))
+                Tk.CTtkButton(text="Reduce", on_command=lambda: replace(
+                    policy.with_defaults(mode=Mode.REDUCED)))
+                Tk.CTtkButton(text="Restore", on_command=lambda: replace(defaults))
+            for name in keyed(order, key=lambda n: n):
+                with mount(Tk.mounts.pack(fill="x")):
+                    Tk.CLabel(text=name)
+
+root = mount_root(list_view, configure_store=lambda store: store.provide(MOTION_POLICY, defaults))
+```
+
+Effects start off. Set the host policy once and replace immutable scope
+values through state. Omission inherits the family default. Use
+`motion=Motion.DEFAULT` to opt into a preset, a typed recipe to customise
+it, or `Motion.OFF` to disable local effects. A parent can still move a
+child that opts out. The strictest enclosing mode wins. Reduced settles
+geometry and permits colour changes. Instant also settles colour and
+feedback. On Windows the backend samples the system animation preference
+at transition and frame boundaries. Elsewhere set an explicit app policy.
+
+- **LayoutMotion** applies to Tk and ttk frames and label frames. Native
+  pack or grid manages nonfocusable placeholder frames. Real controls keep
+  their identity and use place for the displayed bounds. Consequently
+  manager introspection sees the placeholders. Leave motion off on a
+  frame where external code manages geometry. Stable keys keep compatible
+  children alive under one owner. Removal retires the widget immediately
+  and neighbours slide into the gap. The default ease lasts 180 ms.
+  `LayoutMotion(Curve.SPRING)` preserves velocity when interrupted.
+- **ButtonMotion** animates foreground feedback on Tk and ttk buttons,
+  checkbuttons, radiobuttons and menubuttons. Native bindings retain
+  command delivery, focus and keyboard input. Theme and state colours
+  can override the feedback.
+- **BackgroundMotion** interpolates valid Tk colour names supplied through
+  writable background or bg options. Native themes can hide the result.
+  On frames and buttons, the standard preset selects layout and feedback
+  respectively. An explicit background recipe keeps the other inherited
+  family setting.
+- **Magic Tabs** uses the layout policy on its generated Notebook in
+  Transactional Mode. A temporary canvas paints moving headers over the
+  native tabs, using visible tab IDs and measured ttk slots. Clicks and
+  drag targets follow the displayed faces. Pressing holds the strip until
+  release or cancellation. Native pages, selection and keyboard navigation
+  stay in the Notebook. Moves between panes animate each strip separately.
+  Native accessibility geometry can reflect committed slots during a move.
+  Plain ttk notebooks retain their native header rendering.
+
 ## Learn more
 
 - [PyRolyze documentation](https://github.com/owebeeone/pyrolyze/tree/main/docs/user)

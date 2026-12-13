@@ -12,6 +12,13 @@ from typing import Any
 
 
 class IndexedNotebook(ttk.Notebook):
+    def index(self, tab_id: Any) -> int:
+        strip = getattr(getattr(self, "_pyrolyze_motion", None), "strip", None)
+        if strip and strip.moves and isinstance(tab_id, str) and tab_id.startswith("@"):
+            x, y = tab_id[1:].split(",")
+            return strip.index(int(x), int(y))
+        return super().index(tab_id)
+
     def insert(self, pos: Any, child: Any, **kw: Any) -> Any:
         if isinstance(pos, int) and pos >= len(self.tabs()):
             return self.add(child, **kw)

@@ -9,7 +9,7 @@ class DefinitionEntry:
     public_name: str
     family: str
 
-GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'
+GENERATION = '9b3108573d65ac2c9340871a70957c056f04f089ea93108355b2ad3d7abc235c'
 MAXIMUM_KINDS = 4
 ROOT_MODULE = 'tkinter'
 ENTRIES = MappingProxyType({

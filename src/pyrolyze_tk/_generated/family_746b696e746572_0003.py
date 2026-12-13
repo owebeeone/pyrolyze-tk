@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import tkinter
+from pyrolyze import motion as _motion
 
 from typing import Any, ClassVar
 
@@ -101,6 +102,7 @@ class TkinterUiLibrary:
                 "sashwidth": UiPropSpec(name="sashwidth", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "showhandle": UiPropSpec(name="showhandle", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -178,6 +180,7 @@ class TkinterUiLibrary:
                 "variable": UiPropSpec(name="variable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "wraplength": UiPropSpec(name="wraplength", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion', value=_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -234,6 +237,7 @@ class TkinterUiLibrary:
                 "variable": UiPropSpec(name="variable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "value": UiPropSpec(name="value", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -316,6 +320,7 @@ class TkinterUiLibrary:
         sashwidth: Any | MissingType = MISSING,
         showhandle: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.PanedWindow], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.PanedWindow], None] | MissingType = MISSING,
     ) -> None:
@@ -341,6 +346,7 @@ class TkinterUiLibrary:
             sashwidth=sashwidth,
             showhandle=showhandle,
             width=width,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -393,6 +399,7 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        motion: _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.Radiobutton], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.Radiobutton], None] | MissingType = MISSING,
     ) -> None:
@@ -440,6 +447,7 @@ class TkinterUiLibrary:
             variable=variable,
             width=width,
             wraplength=wraplength,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -485,6 +493,7 @@ class TkinterUiLibrary:
         troughcolor: Any | MissingType = MISSING,
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.Scale], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.Scale], None] | MissingType = MISSING,
@@ -526,9 +535,10 @@ class TkinterUiLibrary:
             troughcolor=troughcolor,
             variable=variable,
             width=width,
+            motion=motion,
             value=value,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'
+GENERATION = '9b3108573d65ac2c9340871a70957c056f04f089ea93108355b2ad3d7abc235c'

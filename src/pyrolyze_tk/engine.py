@@ -6,6 +6,9 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping
 
 from pyrolyze.api import MISSING, UIElement
+from pyrolyze.motion import MotionPolicy, _Binding
+from pyrolyze.backends.model import UiPropSpec
+from . import motion
 from pyrolyze.backends.model import AccessorKind, MountPointSpec, MountState, UiEventSpec, UiWidgetSpec
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode, MountableNodeKey
 
@@ -45,6 +48,50 @@ class _TkinterMountableEngine(MountableEngine):
     ) -> None:
         super().__init__(widget_specs, **kwargs)
         self._default_root_master = default_root_master
+        self.motion_policy = MotionPolicy()
+
+    def _apply_mount_props(self, mountable: object, spec: UiWidgetSpec,
+                           effective_props: Mapping[str, Any]) -> None:
+        if "motion" in spec.props and "motion" not in effective_props:
+            motion.bind(mountable, self.motion_policy, MISSING)
+        super()._apply_mount_props(mountable, spec, effective_props)
+
+    def _apply_props(self, mountable: object, pending: list[tuple[UiPropSpec, Any]]) -> None:
+        for prop, value in pending:
+            if prop.name == "motion":
+                motion.bind(mountable, self.motion_policy, value)
+        controller = motion.state(mountable)
+        if controller:
+            pending = [(p, v) for p, v in pending if p.name != "motion"
+                       and not (p.name in ("bg", "background") and controller.colour(v))]
+        super()._apply_props(mountable, pending)
+        if controller and isinstance(mountable, motion.Buttons):
+            for prop, value in pending:
+                if prop.name in ("fg", "foreground", "style"):
+                    controller.original = str(value) or mountable.winfo_class()
+                    if prop.name == "style":
+                        controller.highlight = f"Motion{id(controller)}.{controller.original}"
+                    if controller.amount:
+                        controller.paint(controller.amount)
+                if prop.name == "state" and str(value) == "disabled":
+                    controller.pulse = None
+                    controller.paint(0.)
+        parent = getattr(mountable, "_motion_parent", None)
+        if parent and pending:
+            parent.request()
+
+    def direct_patch_props(self, node: MountedMountableNode, kind: str,
+                           next_props: Mapping[str, Any]) -> bool:
+        if "motion" in node.effective_props and next_props.get("motion", MISSING) is MISSING:
+            next_props = {**next_props, "motion": _Binding(MISSING)}
+        return super().direct_patch_props(node, kind, next_props)
+
+    def _update_node(self, node: MountedMountableNode, element: UIElement, *,
+                     slot_id: Any | None, call_site_id: int | str | None) -> MountedMountableNode:
+        if (node.spec.kind == element.kind and "motion" in node.effective_props
+                and element.props.get("motion", MISSING) is MISSING):
+            element = replace(element, props={**element.props, "motion": _Binding(MISSING)})
+        return super()._update_node(node, element, slot_id=slot_id, call_site_id=call_site_id)
 
     @staticmethod
     def _geometry_managers(states: Mapping[tuple[object, ...], MountState]) -> set[str]:
@@ -67,6 +114,13 @@ class _TkinterMountableEngine(MountableEngine):
         mount_states: Mapping[tuple[object, ...], MountState],
         old_mount_states: Mapping[tuple[object, ...], MountState] | None,
     ) -> None:
+        controller = motion.state(parent)
+        layout = controller.layout if controller else None
+        original = mount_states
+        if layout:
+            if old_mount_states:
+                old_mount_states = layout.proxy(old_mount_states)
+            mount_states = layout.proxy(mount_states)
         if old_mount_states:
             previous = self._geometry_managers(old_mount_states)
             next_managers = self._geometry_managers(mount_states)
@@ -80,6 +134,8 @@ class _TkinterMountableEngine(MountableEngine):
                 super()._apply_child_mount_states(parent, child_nodes, retained, old_mount_states)
                 old_mount_states = retained
         super()._apply_child_mount_states(parent, child_nodes, mount_states, old_mount_states)
+        if layout:
+            layout.prune(original)
 
     def direct_create_node(
         self,
@@ -275,6 +331,9 @@ def _is_window(parent: object) -> bool:
 
 
 def _dispose_widget(widget: object) -> None:
+    controller = motion.state(widget)
+    if controller:
+        controller.close()
     destroy = getattr(widget, "destroy", None)
     if callable(destroy):
         try:

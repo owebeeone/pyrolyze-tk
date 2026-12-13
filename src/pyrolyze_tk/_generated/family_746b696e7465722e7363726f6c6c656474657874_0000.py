@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import tkinter
+from pyrolyze import motion as _motion
 
 from typing import Any, ClassVar
 
@@ -98,6 +99,7 @@ class TkinterUiLibrary:
                 "wrap": UiPropSpec(name="wrap", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "yscrollcommand": UiPropSpec(name="yscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -174,6 +176,7 @@ class TkinterUiLibrary:
         wrap: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.scrolledtext.ScrolledText], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.scrolledtext.ScrolledText], None] | MissingType = MISSING,
     ) -> None:
@@ -224,8 +227,9 @@ class TkinterUiLibrary:
             wrap=wrap,
             xscrollcommand=xscrollcommand,
             yscrollcommand=yscrollcommand,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'
+GENERATION = '9b3108573d65ac2c9340871a70957c056f04f089ea93108355b2ad3d7abc235c'

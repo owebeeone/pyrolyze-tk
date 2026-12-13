@@ -13,7 +13,7 @@ pytest.importorskip("tkinter")
 
 
 @pytest.mark.parametrize("case", ["chooser-location", "splitter", "crowded", "lifetime", "selection", "replace_float", "replace_workbench", "no_outlet", "docking",
-                                  "subscriber-failure", "rejected-resize", "clipped-native", "clipped-insertion"])
+                                  "subscriber-failure", "rejected-resize", "clipped-native", "clipped-insertion", "motion"])
 def test_magic_tabs_native_inspector(case: str) -> None:
     result = subprocess.run(
         [sys.executable, "-c", dedent(_HARNESS + _CASES[case])],
@@ -121,8 +121,11 @@ errors = []
 
 def show(with_outlet=True):
     global root, window, left, right
-    root = mount_root(ns["app"], desk, controls, with_outlet)
+    root = mount_root(ns["app"], desk, controls, with_outlet, configure_store=controls.get("configure"))
     window, = root.windows
+    # winfo_containing performs a desktop hit test, including unrelated RDP windows.
+    if window.tk.call("tk", "windowingsystem") == "win32":
+        window.attributes("-topmost", True)
     root.host.show()
     root.host.root.report_callback_exception = lambda exc_type, error, traceback: errors.append(error)
     left, right = descendants(window, ttk.Notebook)
@@ -173,6 +176,62 @@ def context(parent):
 '''
 
 _CASES = {
+    "motion": '''
+from pyrolyze.motion import MOTION_POLICY, LayoutMotion, MotionPolicy
+from pyrolyze_tk import motion
+from time import perf_counter, sleep
+motion.reduced_motion = lambda: False
+controls["configure"] = lambda s: s.provide(MOTION_POLICY, MotionPolicy(layout=LayoutMotion(duration_ms=620)))
+def wait(ms):
+    end = perf_counter()+ms/1000
+    while perf_counter()<end:
+        flush()
+        sleep(.004)
+    flush()
+a,b,c = (open_inspector(k) for k in ("a","b","c"))
+show()
+try:
+    window.geometry("1200x450")
+    wait(140)
+    strip = motion.state(left).strip
+    start = strip.display[c][0]
+    assert isinstance(desk.move(c,region="left",before=a), Applied)
+    wait(85)
+    x,y,w,h = strip.display[c]
+    assert 0 < x < start and strip.canvas.winfo_ismapped()
+    assert left.index(f"@{x+w//2},10")==0
+    assert ttk.Notebook.index(left,f"@{x+w//2},10") != 0
+    strip.canvas.event_generate("<ButtonPress-1>", x=x+w//2, y=10)
+    wait(60)
+    assert strip.display[c][0] == x
+    strip.canvas.event_generate("<ButtonRelease-1>", x=x+w//2, y=10)
+    flush()
+    assert desk.snapshot.active == c
+    x = strip.display[c][0]
+    assert isinstance(desk.move(c,region="left"), Applied)
+    wait(130)
+    assert x < strip.display[c][0] < start, (x, strip.display, start, strip.paused, strip.targets)
+    wait(650)
+    assert strip.display[c][0] == start and not strip.canvas.winfo_ismapped()
+    assert isinstance(desk.move(a,region="right"), Applied)
+    wait(75)
+    assert 0 < strip.display[b][0] < w
+    motion.reduced_motion = lambda: True
+    wait(55)
+    assert strip.display == strip.targets and not strip.moves
+    motion.reduced_motion = lambda: False
+    assert isinstance(desk.move(c,region="left",before=b), Applied)
+    wait(55)
+    target = left.winfo_rootx()+strip.display[b][0]+8, left.winfo_rooty()+10
+    right.event_generate("<ButtonPress-1>", x=8, y=10)
+    for seq in ("<B1-Motion>", "<ButtonRelease-1>"):
+        right.event_generate(seq, x=target[0]-right.winfo_rootx(), y=target[1]-right.winfo_rooty(),
+                             rootx=target[0], rooty=target[1])
+        flush()
+    assert tuple(t.id for t in desk.snapshot.regions[0].tabs)==(c,a,b)
+finally:
+    root.close()
+''',
     "crowded": '''
 show()
 try:
@@ -792,6 +851,8 @@ from pyrolyze.magic_tabs.drag import DockDrag
 
 host = tk.Tk()
 host.geometry("600x300")
+if host.tk.call("tk", "windowingsystem") == "win32":
+    host.attributes("-topmost", True)
 try:
     for populated in (False, True):
         desk = Workbench(("left", "right"), bind)
@@ -861,6 +922,8 @@ from pyrolyze.magic_tabs.drag import DockDrag
 
 host = tk.Tk()
 host.geometry("600x350")
+if host.tk.call("tk", "windowingsystem") == "win32":
+    host.attributes("-topmost", True)
 try:
     desk = Workbench(("top", "bottom"), bind, layout=PaneGroup(("top", "bottom"), vertical=True))
     moving = desk.open("moving", region="top").tab_id

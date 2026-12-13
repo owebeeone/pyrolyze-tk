@@ -1,6 +1,6 @@
 """Tk notebook input, drop outlines and responsive pane placement."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from tkinter import Event, Frame, Label, Listbox, TclError, Toplevel
 from tkinter.ttk import Button, Notebook, Scrollbar
@@ -10,6 +10,8 @@ from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit, contains, cue_strokes
 
 from ._tab_strip import style_strip, tab_widths
+from ._tab_motion import Strip
+from pyrolyze_tk import motion
 
 
 def _bounds(widget) -> PaneBounds:
@@ -20,6 +22,13 @@ def _overlaps(first: PaneBounds, second: PaneBounds) -> bool:
     x, y, width, height = first
     left, top, w, h = second
     return x < left + w and left < x + width and y < top + h and top < y + height
+
+
+def _native_index(notebook: Notebook, x: int, y: int) -> int | None:
+    try:
+        return Notebook.index(notebook, f"@{x},{y}")
+    except TclError:
+        return None
 
 
 def _index(notebook: Notebook, x: int, y: int) -> int | None:
@@ -39,6 +48,7 @@ class _Pane:
     scrollbar: Scrollbar | None = None
     choice_ids: tuple[TabId, ...] = ()
     bindings: dict[str, str] = field(default_factory=dict)
+    strip: Strip | None = None
 
 
 class TkDocking:
@@ -50,6 +60,7 @@ class TkDocking:
         self._panes: dict[str, _Pane] = {}
         self._layout_job: str | None = None
         self._configure_binding: str | None = None
+        self._map_binding: str | None = None
         self._outside_binding: str | None = None
         self._press: tuple[DockDrag, Notebook, tuple[int, int]] | None = None
         self._dragging = False
@@ -65,6 +76,9 @@ class TkDocking:
         root.configure(width=320, height=160)
         root.pack_propagate(False)
         self._configure_binding = root.bind("<Configure>", self._schedule, add=True)
+        # Configure can precede mapping on Windows. Measure the first visible
+        # strip even when the host already has its final size.
+        self._map_binding = root.bind("<Map>", self._schedule, add=True)
         self._outside_binding = root.winfo_toplevel().bind("<ButtonPress-1>", self._outside_press, add=True)
         self._schedule()
 
@@ -76,6 +90,9 @@ class TkDocking:
                 self._layout_job = None
             if self._configure_binding is not None:
                 root.unbind("<Configure>", self._configure_binding)
+            if self._map_binding is not None:
+                root.unbind("<Map>", self._map_binding)
+                self._map_binding = None
             if self._outside_binding is not None:
                 root.winfo_toplevel().unbind("<ButtonPress-1>", self._outside_binding)
                 self._outside_binding = None
@@ -96,6 +113,9 @@ class TkDocking:
         choices.pack(fill="both", expand=True)
         pane = _Pane(notebook, pages, button, popup, choices)
         self._panes[region] = pane
+        owner = motion.state(notebook)
+        if owner:
+            pane.strip = Strip(owner, pages, lambda: self._measure(region, pane, _bounds(notebook.master)))
         for sequence, callback in (
             ("<ButtonPress-1>", partial(self._begin, region)), ("<B1-Motion>", self._motion),
             ("<ButtonRelease-1>", self._release), ("<Escape>", self._escape),
@@ -127,6 +147,8 @@ class TkDocking:
             self.cancel()
             for sequence, binding in pane.bindings.items():
                 notebook.unbind(sequence, binding)
+            if pane.strip:
+                pane.strip.close()
             pane.popup.destroy()
             pane.button.destroy()
             del self._panes[region]
@@ -177,6 +199,8 @@ class TkDocking:
             else:
                 pane.button.place_forget()
             pane.notebook.place(x=0, y=top, relwidth=1, relheight=1, height=-top)
+            if pane.strip:
+                pane.strip.schedule()
 
     @staticmethod
     def _shorten(widget, label: str, width: int) -> str:
@@ -279,12 +303,15 @@ class TkDocking:
         notebook = pane.notebook
         index = _index(notebook, event.x, event.y)
         if index is None:
-            return None
+            return "break" if pane.strip and pane.strip.moves else None
         page = notebook.tabs()[index]
         tab_id = pane.pages.get(page)
         if tab_id is None or notebook.tab(page, "state") != "normal":
             return "break"
         notebook.focus_set()
+        for item in self._panes.values():
+            if item.strip:
+                item.strip.pause(True)
         self._press = (DockDrag(self.workbench, region, tab_id), notebook, (event.x_root, event.y_root))
         return "break"
 
@@ -331,6 +358,10 @@ class TkDocking:
         return None
 
     def cancel(self) -> None:
+        if self._press:
+            for pane in self._panes.values():
+                if pane.strip:
+                    pane.strip.pause(False)
         self._splitters.cancel()
         self._press = None
         self._dragging = False
@@ -358,11 +389,19 @@ class TkDocking:
             if holder not in ancestors:
                 continue
             measured = self._measure(region, pane, _bounds(holder))
+            if measured and pane.strip:
+                measured = pane.strip.drop_hit(measured, point)
             if measured is None or (measured.strip is not None and contains(measured.strip, point)
                                     and pane.notebook not in ancestors):
                 return None
             self._hovered = measured
             cue = drag.resolve(measured, point)
+            if cue and cue.incoming is None and measured.strip:
+                # Windows ttk can start the first header at x=0. Keep the
+                # insertion stroke inside the strip before checking ancestors.
+                x, y, w, h = cue.marker
+                left, _, width, _ = measured.strip
+                cue = replace(cue, marker=(max(left, min(x, left+width-w)), y, w, h))
             return cue if cue is not None and self._cue_visible(cue, holder) else None
         return None
 
@@ -430,15 +469,15 @@ class TkDocking:
             return PaneHit(region, bounds, attached_ids=attached)
         x_root, y_root, width, height = _bounds(notebook)
         sample = next(((x, y) for y in range(0, min(height, 48), 3) for x in range(3, width, 8)
-                       if _index(notebook, x, y) is not None), None)
+                       if _native_index(notebook, x, y) is not None), None)
         if sample is None:
             return PaneHit(region, bounds, attached_ids=attached)
         x, y = sample
-        first_y = next((row for row in range(y + 1) if _index(notebook, x, row) is not None), y)
-        last_y = next((row for row in range(y + 1, height) if _index(notebook, x, row) is None), height)
+        first_y = next((row for row in range(y + 1) if _native_index(notebook, x, row) is not None), y)
+        last_y = next((row for row in range(y + 1, height) if _native_index(notebook, x, row) is None), height)
         spans: dict[int, tuple[int, int]] = {}
         for column in range(width):
-            index = _index(notebook, column, (first_y + last_y - 1) // 2)
+            index = _native_index(notebook, column, (first_y + last_y - 1) // 2)
             if index is not None:
                 start, _ = spans.get(index, (column, column))
                 spans[index] = start, column + 1

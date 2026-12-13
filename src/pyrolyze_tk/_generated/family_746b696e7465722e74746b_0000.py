@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import tkinter
+from pyrolyze import motion as _motion
 
 from typing import Any, ClassVar
 
@@ -80,6 +81,7 @@ class TkinterUiLibrary:
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "value": UiPropSpec(name="value", annotation=None, mode=PropMode.CREATE_UPDATE, affects_identity=False),
                 "text": UiPropSpec(name="text", annotation=TypeRef(expr='str'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_text', getter_kind=AccessorKind.METHOD, getter_name='get_text', affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
                 "set": UiMethodSpec(
@@ -161,6 +163,7 @@ class TkinterUiLibrary:
                 "text": UiPropSpec(name="text", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "underline": UiPropSpec(name="underline", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.LayoutMotion | _motion.Motion', value=_motion.LayoutMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -228,6 +231,7 @@ class TkinterUiLibrary:
                 "style": UiPropSpec(name="style", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "takefocus": UiPropSpec(name="takefocus", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.LayoutMotion | _motion.Motion', value=_motion.LayoutMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -300,6 +304,7 @@ class TkinterUiLibrary:
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         value: Any | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
@@ -330,6 +335,7 @@ class TkinterUiLibrary:
             width=width,
             xscrollcommand=xscrollcommand,
             text=text,
+            motion=motion,
             value=value,
             on_key_release=on_key_release,
             on_mount=on_mount,
@@ -394,6 +400,7 @@ class TkinterUiLibrary:
         text: Any | MissingType = MISSING,
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.ttk.Labelframe], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.ttk.Labelframe], None] | MissingType = MISSING,
     ) -> None:
@@ -412,6 +419,7 @@ class TkinterUiLibrary:
             text=text,
             underline=underline,
             width=width,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -428,6 +436,7 @@ class TkinterUiLibrary:
         style: Any | MissingType = MISSING,
         takefocus: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
@@ -439,8 +448,9 @@ class TkinterUiLibrary:
             style=style,
             takefocus=takefocus,
             width=width,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'
+GENERATION = '9b3108573d65ac2c9340871a70957c056f04f089ea93108355b2ad3d7abc235c'

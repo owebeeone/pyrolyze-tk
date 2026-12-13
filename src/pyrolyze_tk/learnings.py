@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from frozendict import frozendict
 
 from pyrolyze.backends.model import (
@@ -193,3 +195,30 @@ LEARNINGS: frozendict[str, UiWidgetLearning] = frozendict(
         ),
     }
 )
+
+
+def _motion_learnings() -> frozendict[str, UiWidgetLearning]:
+    result = dict(LEARNINGS)
+    families: dict[str, list[str]] = {}
+
+    def register(module: str, widgets: str, recipe: str) -> None:
+        for widget in widgets.split():
+            families.setdefault(f"{module}:{widget}", []).append(f"_motion.{recipe}")
+
+    register("tkinter", "Frame LabelFrame", "LayoutMotion")
+    register("tkinter.ttk", "Frame Labelframe Notebook", "LayoutMotion")
+    for module in ("tkinter", "tkinter.ttk"):
+        register(module, "Button Checkbutton Radiobutton Menubutton", "ButtonMotion")
+    register("tkinter", "Canvas Listbox Message Text Button Checkbutton Entry Frame Label LabelFrame "
+             "Menubutton PanedWindow Radiobutton Scale Scrollbar Spinbox", "BackgroundMotion")
+    register("tkinter.ttk", "Combobox Entry Label Spinbox", "BackgroundMotion")
+    register("tkinter.scrolledtext", "ScrolledText", "BackgroundMotion")
+    for name, recipes in families.items():
+        learning = result.get(name, UiWidgetLearning())
+        spec = UiPropSpec(name="motion", annotation=TypeRef(" | ".join([*recipes, "_motion.Motion"])),
+                          mode=PropMode.CREATE_UPDATE, setter_kind=AccessorKind.PYTHON_PROPERTY)
+        result[name] = replace(learning, extra_props=frozendict({**learning.extra_props, "motion": spec}))
+    return frozendict(result)
+
+
+LEARNINGS = _motion_learnings()

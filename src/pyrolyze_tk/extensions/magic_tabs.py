@@ -10,6 +10,7 @@ from typing import Literal
 from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, TabId, Workbench
 from pyrolyze.windows import Window
+from pyrolyze.motion import Motion
 from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
 
 from ._tab_docking import TkDocking
@@ -171,7 +172,8 @@ class _NotebookSelection:
 def _Pane(workbench: Workbench, region: Region, docking: TkDocking) -> None:
     selection = use_memo(lambda: _NotebookSelection(workbench, region.id, docking), deps=(workbench, region.id, docking))
     use_effect(lambda: selection.project(region.selected), deps=(selection, region.tabs, region.selected))
-    with Tk.CTtkFrame():
+    # TkDocking places the notebook itself to reserve the chooser row.
+    with Tk.CTtkFrame(motion=Motion.OFF):
         with mount(Tk.mounts.pack(fill="both", expand=True)):
             with Tk.CNotebook(on_mount=selection.mount, on_unmount=selection.unmount):
                 for tab in keyed(region.tabs, key=lambda tab: tab.id):
@@ -186,7 +188,7 @@ def DockedTabs(workbench: Workbench, arrangement: Arrangement) -> None:
     """Compose the workbench's docked notebooks side by side."""
     docking = use_memo(lambda: TkDocking(workbench), deps=(workbench,))
     use_effect(lambda: docking.project(arrangement), deps=(docking, arrangement))
-    with Tk.CTtkFrame(on_mount=docking.mount, on_unmount=docking.unmount):
+    with Tk.CTtkFrame(motion=Motion.OFF, on_mount=docking.mount, on_unmount=docking.unmount):
         for region in keyed(arrangement.regions, key=lambda region: region.id):
             with mount(Tk.mounts.pack(side="left", fill="both", expand=True)):
                 with _Pane(workbench, region, docking):

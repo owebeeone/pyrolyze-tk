@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import tkinter
+from pyrolyze import motion as _motion
 
 from typing import Any, ClassVar
 
@@ -104,6 +105,7 @@ class TkinterUiLibrary:
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "yscrollcommand": UiPropSpec(name="yscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "text": UiPropSpec(name="text", annotation=TypeRef(expr='str'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.METHOD, setter_name='set_text', getter_kind=AccessorKind.METHOD, getter_name='get_text', affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -158,6 +160,7 @@ class TkinterUiLibrary:
                 "underline": UiPropSpec(name="underline", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "wraplength": UiPropSpec(name="wraplength", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion', value=_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -226,6 +229,7 @@ class TkinterUiLibrary:
                 "variable": UiPropSpec(name="variable", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "wraplength": UiPropSpec(name="wraplength", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion', value=_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -284,6 +288,7 @@ class TkinterUiLibrary:
                 "vcmd": UiPropSpec(name="vcmd", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "width": UiPropSpec(name="width", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
                 "xscrollcommand": UiPropSpec(name="xscrollcommand", annotation=TypeRef(expr='Any'), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.TK_CONFIG, setter_name="configure", getter_kind=AccessorKind.TK_CONFIG, getter_name="cget", affects_identity=False),
+                "motion": UiPropSpec(name="motion", annotation=TypeRef(expr='_motion.BackgroundMotion | _motion.Motion', value=_motion.BackgroundMotion | _motion.Motion), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=AccessorKind.PYTHON_PROPERTY, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False),
             }),
             methods=frozendict({
             }),
@@ -367,6 +372,7 @@ class TkinterUiLibrary:
         xscrollcommand: Any | MissingType = MISSING,
         yscrollcommand: Any | MissingType = MISSING,
         text: str | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
     ) -> None:
@@ -419,6 +425,7 @@ class TkinterUiLibrary:
             xscrollcommand=xscrollcommand,
             yscrollcommand=yscrollcommand,
             text=text,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -463,6 +470,7 @@ class TkinterUiLibrary:
         underline: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        motion: _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_command: PyrolyzeHandler[[], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.Button], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.Button], None] | MissingType = MISSING,
@@ -503,6 +511,7 @@ class TkinterUiLibrary:
             underline=underline,
             width=width,
             wraplength=wraplength,
+            motion=motion,
             on_command=on_command,
             on_mount=on_mount,
             on_unmount=on_unmount,
@@ -557,6 +566,7 @@ class TkinterUiLibrary:
         variable: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         wraplength: Any | MissingType = MISSING,
+        motion: _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.Checkbutton], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.Checkbutton], None] | MissingType = MISSING,
     ) -> None:
@@ -605,6 +615,7 @@ class TkinterUiLibrary:
             variable=variable,
             width=width,
             wraplength=wraplength,
+            motion=motion,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
@@ -653,6 +664,7 @@ class TkinterUiLibrary:
         vcmd: Any | MissingType = MISSING,
         width: Any | MissingType = MISSING,
         xscrollcommand: Any | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
         on_key_release: PyrolyzeHandler[[Any], None] | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[tkinter.Entry], None] | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[tkinter.Entry], None] | MissingType = MISSING,
@@ -697,9 +709,10 @@ class TkinterUiLibrary:
             vcmd=vcmd,
             width=width,
             xscrollcommand=xscrollcommand,
+            motion=motion,
             on_key_release=on_key_release,
             on_mount=on_mount,
             on_unmount=on_unmount,
         )
 
-GENERATION = 'ab3dc77a3452e3fd12d2969718c06ed432584cac1e7ddd7b4ef35d2fa2246aea'
+GENERATION = '9b3108573d65ac2c9340871a70957c056f04f089ea93108355b2ad3d7abc235c'
