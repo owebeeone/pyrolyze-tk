@@ -3,11 +3,13 @@
 from dataclasses import dataclass, field
 from functools import partial
 from tkinter import Event, Frame, Label, Listbox, TclError, Toplevel
-from tkinter.ttk import Button, Notebook, Scrollbar, Style
+from tkinter.ttk import Button, Notebook, Scrollbar
 
 from pyrolyze.magic_tabs import Arrangement, PaneBounds, Rejected, TabId, Workbench, tab_choice_labels
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit, contains, cue_strokes
+
+from ._tab_strip import style_strip, tab_widths
 
 
 def _bounds(widget) -> PaneBounds:
@@ -80,6 +82,7 @@ class TkDocking:
     def attach(self, region: str, notebook: Notebook, pages: dict[str, TabId]) -> None:
         if region in self._panes:
             self.cancel()
+        style_strip(notebook)
         button = Button(notebook.master, text="Tabs ▾", command=partial(self._open_chooser, region))
         popup = Toplevel(button)
         popup.withdraw()
@@ -92,6 +95,7 @@ class TkDocking:
         for sequence, callback in (
             ("<ButtonPress-1>", partial(self._begin, region)), ("<B1-Motion>", self._motion),
             ("<ButtonRelease-1>", self._release), ("<Escape>", self._escape),
+            ("<Motion>", self._tab_cursor), ("<Leave>", self._tab_cursor),
             ("<Unmap>", self._cancel_event), ("<FocusOut>", self._cancel_event),
         ):
             pane.bindings[sequence] = notebook.bind(sequence, callback, add=True)
@@ -103,6 +107,13 @@ class TkDocking:
         choices.bind("<Escape>", partial(self._dismiss, region, focus_trigger=True), add=True)
         choices.bind("<FocusOut>", partial(self._dismiss, region), add=True)
         self._schedule()
+
+    @staticmethod
+    def _tab_cursor(event: Event) -> None:
+        notebook = event.widget
+        cursor = "hand2" if _index(notebook, event.x, event.y) is not None else ""
+        if str(notebook.cget("cursor")) != cursor:
+            notebook.configure(cursor=cursor)
 
     def detach(self, region: str, notebook: Notebook) -> None:
         pane = self._panes.get(region)
@@ -181,8 +192,7 @@ class TkDocking:
         index = next((i for i, page in enumerate(pages) if pane.pages.get(page) == selected), None)
         if index is None:
             return False
-        face = Style(notebook).lookup("TNotebook.Tab", "font") or "TkDefaultFont"
-        sizes = [int(notebook.tk.call("font", "measure", face, notebook.tab(page, "text"))) + 24 for page in pages]
+        sizes = tab_widths(notebook, pages)
         first = last = index
         # Aqua centres the strip and reserves insets on both sides.
         margin = min(64, 8 * len(pages)) if notebook.tk.call("tk", "windowingsystem") == "aqua" else 8

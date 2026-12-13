@@ -180,6 +180,11 @@ try:
         return [i for i in range(14) if left.tab(i, "state") == "normal"]
     assert 13 in visible() and len(visible()) < 14
     assert "Project 13" in button.cget("text")
+    style = ttk.Style(left)
+    tab_style = str(left.cget("style")) + ".Tab"
+    assert style.lookup(tab_style, "foreground", ("selected",)) != style.lookup(tab_style, "foreground")
+    assert style.layout(tab_style)[0][0] != style.layout("TNotebook.Tab")[0][0]
+    assert any(left.identify(x, 10) and left.index(f"@{x},10") == 13 for x in range(left.winfo_width()))
     before = desk.snapshot
     button.invoke()
     flush()
