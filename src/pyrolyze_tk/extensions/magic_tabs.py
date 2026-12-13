@@ -2,6 +2,7 @@
 """Tk notebook panes and owned floating windows for Magic Tabs."""
 
 from functools import partial
+from time import monotonic
 from tkinter import Event
 from tkinter.ttk import Frame, Notebook
 from typing import Literal
@@ -35,9 +36,9 @@ class _NotebookSelection:
         self._pages: dict[str, TabId] = {}
         self._wanted: TabId | None = None
         self._projection_job: str | None = None
-        self._wheel_start: str | None = None
-        self._wheel_tag: str | None = None
-        self._wheel_bindings: dict[str, tuple[str, str]] = {}
+        self._wheel_bindings: dict[str, str] = {}
+        self._scroll_total = 0
+        self._scroll_time = 0.0
 
     def attach_page(self, tab_id: TabId, frame: Frame) -> None:
         self._pages[str(frame)] = tab_id
@@ -67,55 +68,51 @@ class _NotebookSelection:
             self._notebook = None
 
     def _bind_wheel(self, notebook: Notebook) -> None:
-        widget_class = notebook.winfo_class()
-        wheel_sequences = tuple(
-            sequence for sequence in notebook.bind_class(widget_class)
-            if sequence.endswith("MouseWheel>") or sequence in ("<TouchpadScroll>", "<Button-4>", "<Button-5>")
-        )
-        if not wheel_sequences:
-            return
-        # Let the native class choose the direction and target. Observe the
-        # result before toplevel bindings, without listening to virtual events
-        # that also fire during reconciliation.
-        tag = f"MagicTabsWheel:{notebook}"
-        self._wheel_tag = tag
-        tags = notebook.bindtags()
-        after_class = tags.index(widget_class) + 1
-        notebook.bindtags(tags[:after_class] + (tag,) + tags[after_class:])
-        for sequence in wheel_sequences:
-            before = notebook.bind(sequence, self._before_wheel, add=True)
-            after = notebook.bind_class(tag, sequence, self._after_wheel)
-            self._wheel_bindings[sequence] = (before, after)
+        # Handle scrolling before the class binding. Some Tk builds have none,
+        # and native notebook cycling skips the tabs hidden by overflow.
+        sequences = ["<MouseWheel>", "<Shift-MouseWheel>"]
+        if notebook.tk.call("tk", "windowingsystem") == "x11":
+            sequences.extend(("<Button-4>", "<Button-5>"))
+        if notebook.tk.call("info", "commands", "tk::PreciseScrollDeltas"):
+            sequences.append("<TouchpadScroll>")
+        for sequence in sequences:
+            callback = partial(self._wheel, sequence)
+            self._wheel_bindings[sequence] = notebook.bind(sequence, callback, add=True)
 
     def _unbind_wheel(self, notebook: Notebook) -> None:
-        tag = self._wheel_tag
-        if tag is None:
-            return
-        notebook.bindtags(tuple(bound for bound in notebook.bindtags() if bound != tag))
-        root = notebook.nametowidget(".")
-        for sequence, (before, after) in self._wheel_bindings.items():
-            notebook.unbind(sequence, before)
-            notebook.unbind_class(tag, sequence)
-            root.deletecommand(after)
+        for sequence, binding in self._wheel_bindings.items():
+            notebook.unbind(sequence, binding)
         self._wheel_bindings.clear()
-        self._wheel_start = None
-        self._wheel_tag = None
+        self._scroll_total = 0
 
-    def _before_wheel(self, _event: Event) -> None:
-        if self._notebook is not None:
-            self._wheel_start = self._notebook.select()
-
-    def _after_wheel(self, _event: Event) -> None:
+    def _wheel(self, sequence: str, event: Event) -> Literal["break"] | None:
         notebook = self._notebook
-        previous, self._wheel_start = self._wheel_start, None
-        if notebook is None or previous is None:
-            return
-        current = notebook.select()
-        if current != previous and not self._activate(current) and previous in notebook.tabs():
-            notebook.select(previous)
-        # The stock focus handler can run idle tasks during the gesture.
-        # If projection was deferred, let it consider the current model now.
-        self.project(self._wanted)
+        if notebook is None or not notebook.select():
+            return None
+        # Include blank space on either side of centred tabs. Events on page
+        # children never pass through this widget-specific binding.
+        page = notebook.nametowidget(notebook.select())
+        if not (0 <= event.x < notebook.winfo_width() and 0 <= event.y < page.winfo_y()):
+            return "break"
+        if sequence == "<TouchpadScroll>":
+            dx, dy = notebook.tk.call("tk::PreciseScrollDeltas", event.delta)
+            delta = dx if abs(dx) > abs(dy) else dy
+            now = monotonic()
+            if now - self._scroll_time > 0.25 or delta * self._scroll_total < 0:
+                self._scroll_total = 0
+            self._scroll_time = now
+            self._scroll_total += delta
+            if abs(self._scroll_total) < 32:
+                return "break"
+            self._scroll_total = 0
+            direction = 1 if delta > 0 else -1
+        elif sequence in ("<Button-4>", "<Button-5>"):
+            direction = -1 if event.num == 4 else 1
+        elif event.delta:
+            direction = -1 if event.delta > 0 else 1
+        else:
+            return "break"
+        return self._on_cycle(direction, event, wrap=False)
 
     def _activate(self, page: str) -> bool:
         tab_id = self._pages.get(page)
@@ -124,14 +121,17 @@ class _NotebookSelection:
         result = self._workbench.select(tab_id, from_region=self._region_id)
         return not isinstance(result, Rejected)
 
-    def _on_cycle(self, direction: int, _event: Event) -> Literal["break"] | None:
+    def _on_cycle(self, direction: int, _event: Event, *, wrap: bool = True) -> Literal["break"] | None:
         notebook = self._notebook
         if notebook is None or not notebook.select():
             return None
         pages = notebook.tabs()
         current = notebook.index("current")
         for offset in range(1, len(pages)):
-            page = pages[(current + direction * offset) % len(pages)]
+            index = current + direction * offset
+            if not wrap and not 0 <= index < len(pages):
+                break
+            page = pages[index % len(pages)]
             if notebook.tab(page, "state") != "disabled":
                 if self._activate(page):
                     if notebook.tab(page, "state") == "hidden":
@@ -156,7 +156,7 @@ class _NotebookSelection:
         self._projection_job = None
         notebook = self._notebook
         selected = self._wanted
-        if notebook is None or selected is None or self._wheel_start is not None:
+        if notebook is None or selected is None:
             return
         region = next((region for region in self._workbench.presentation.regions if region.id == self._region_id), None)
         if region is None or region.selected != selected:

@@ -223,6 +223,24 @@ try:
     left.event_generate("<Left>")
     flush()
     assert desk.presentation.active == ids[13] and 13 in visible()
+    def scroll(sequence, delta):
+        x = next(x for x in range(left.winfo_width()) if left.identify(x, 10))
+        left.event_generate(sequence, delta=delta, x=x, y=10)
+        flush()
+
+    for i in range(12, -1, -1):
+        scroll("<Shift-MouseWheel>", 120)
+        assert desk.presentation.active == ids[i] and left.index("current") == i and i in visible()
+    for i in range(1, 14):
+        scroll("<MouseWheel>", -120)
+        assert desk.presentation.active == ids[i] and left.index("current") == i and i in visible()
+    if left.tk.call("info", "commands", "tk::PreciseScrollDeltas"):
+        scroll("<TouchpadScroll>", -(18 << 16))
+        assert desk.presentation.active == ids[13]
+        scroll("<TouchpadScroll>", -(18 << 16))
+        assert desk.presentation.active == ids[12]
+        scroll("<TouchpadScroll>", 36)
+        assert desk.presentation.active == ids[13]
     # Windows defaults to a screen-sized maximum even for programmatic resizes.
     window.maxsize(3600, window.maxsize()[1])
     window.geometry("3600x400")
@@ -384,22 +402,20 @@ try:
     flush()
     assert desk.snapshot.active == second and context(page(left)) == "second"
 
-    stock = ttk.Notebook(window)
-    for title in ("first", "second"):
-        stock.add(ttk.Frame(stock), text=title)
-    stock.pack()
-    stock.select(1)
-    flush()
     before = desk.snapshot
-    for notebook in (stock, left):
-        x, y = hit(notebook, 1)
-        notebook.event_generate("<Enter>", x=x, y=y)
-        notebook.event_generate("<MouseWheel>", delta=120, x=x, y=y)
+    x, y = hit(left, 1)
+    left.event_generate("<MouseWheel>", delta=120, x=x, y=y)
     flush()
-    expected = (first, second)[stock.index("current")]
-    assert left.index("current") == stock.index("current") and desk.snapshot.active == expected
-    assert desk.snapshot.revision == before.revision + (expected != second)
-    stock.destroy()
+    assert desk.snapshot.active == first and left.index("current") == 0
+    assert desk.snapshot.revision == before.revision + 1
+    left.event_generate("<MouseWheel>", delta=120, x=x, y=y)
+    flush()
+    assert desk.snapshot.revision == before.revision + 1
+    received = []
+    page(left).bind("<MouseWheel>", lambda event: received.append(event.delta))
+    page(left).event_generate("<MouseWheel>", x=5, y=5, delta=-120)
+    flush()
+    assert received == [-120] and desk.snapshot.active == first
 
     desk.select(first)
     before = desk.snapshot
