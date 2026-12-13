@@ -34,7 +34,7 @@ class _Pane:
     notebook: Notebook
     pages: dict[str, TabId]
     button: Button
-    popup: Toplevel
+    popup: Frame
     choices: Listbox
     scrollbar: Scrollbar | None = None
     choice_ids: tuple[TabId, ...] = ()
@@ -50,6 +50,7 @@ class TkDocking:
         self._panes: dict[str, _Pane] = {}
         self._layout_job: str | None = None
         self._configure_binding: str | None = None
+        self._outside_binding: str | None = None
         self._press: tuple[DockDrag, Notebook, tuple[int, int]] | None = None
         self._dragging = False
         self._pending: DropCue | None = None
@@ -64,6 +65,7 @@ class TkDocking:
         root.configure(width=320, height=160)
         root.pack_propagate(False)
         self._configure_binding = root.bind("<Configure>", self._schedule, add=True)
+        self._outside_binding = root.winfo_toplevel().bind("<ButtonPress-1>", self._outside_press, add=True)
         self._schedule()
 
     def unmount(self, root: Frame) -> None:
@@ -74,6 +76,9 @@ class TkDocking:
                 self._layout_job = None
             if self._configure_binding is not None:
                 root.unbind("<Configure>", self._configure_binding)
+            if self._outside_binding is not None:
+                root.winfo_toplevel().unbind("<ButtonPress-1>", self._outside_binding)
+                self._outside_binding = None
             for handle in self._handles:
                 handle.destroy()
             self._handles.clear()
@@ -84,10 +89,9 @@ class TkDocking:
             self.cancel()
         style_strip(notebook)
         button = Button(notebook.master, text="Tabs ▾", command=partial(self._open_chooser, region))
-        popup = Toplevel(button)
-        popup.withdraw()
-        popup.overrideredirect(True)
-        popup.transient(notebook.winfo_toplevel())
+        # A sibling of the panes can cover a narrow split without depending on
+        # window-manager placement or activation of a second native window.
+        popup = Frame(notebook.master.master, class_="MagicTabsChooser")
         choices = Listbox(popup, exportselection=False, activestyle="dotbox", takefocus=True)
         choices.pack(fill="both", expand=True)
         pane = _Pane(notebook, pages, button, popup, choices)
@@ -99,6 +103,8 @@ class TkDocking:
             ("<Unmap>", self._cancel_event), ("<FocusOut>", self._cancel_event),
         ):
             pane.bindings[sequence] = notebook.bind(sequence, callback, add=True)
+        button.bind("<ButtonPress-1>", partial(self._toggle_press, region), add=True)
+        choices.bind("<Map>", self._focus_choices, add=True)
         choices.bind("<<ListboxSelect>>", partial(self._peek, region), add=True)
         choices.bind("<Motion>", partial(self._hover, region), add=True)
         choices.bind("<Leave>", partial(self._restore_selection, region), add=True)
@@ -121,6 +127,7 @@ class TkDocking:
             self.cancel()
             for sequence, binding in pane.bindings.items():
                 notebook.unbind(sequence, binding)
+            pane.popup.destroy()
             pane.button.destroy()
             del self._panes[region]
 
@@ -135,6 +142,9 @@ class TkDocking:
     def _schedule(self, event: Event | None = None) -> None:
         if event is not None:
             self.cancel()
+            for region, pane in self._panes.items():
+                if pane.popup.winfo_ismapped():
+                    self._dismiss(region)
         if self._root is not None and self._layout_job is None:
             self._layout_job = self._root.after_idle(self._layout)
 
@@ -517,11 +527,34 @@ class TkDocking:
     def _show_page(pane: _Pane, tab_id: TabId) -> None:
         TkDocking._fit_tabs(pane, tab_id, pane.notebook.master.winfo_width())
 
+    @staticmethod
+    def _focus_choices(event: Event) -> None:
+        choices = event.widget
+        choices.see("active")
+        choices.focus_set()
+
+    def _toggle_press(self, region: str, _event: Event) -> str | None:
+        # The native button takes focus on press, which would dismiss the list
+        # before its release command could tell that it was already open.
+        if self._panes[region].popup.winfo_ismapped():
+            return self._dismiss(region, focus_trigger=True)
+        return None
+
+    def _outside_press(self, event: Event) -> None:
+        for region, pane in self._panes.items():
+            if pane.popup.winfo_ismapped() and event.widget not in (
+                pane.button, pane.popup, pane.choices, pane.scrollbar,
+            ):
+                self._dismiss(region)
+
     def _open_chooser(self, region: str) -> None:
         pane = self._panes[region]
         root = self._root
         state = next((item for item in self.workbench.presentation.regions if item.id == region), None)
         if root is None or state is None or not state.tabs:
+            return
+        if pane.popup.winfo_ismapped():
+            self._dismiss(region, focus_trigger=True)
             return
         choices = pane.choices
         labels = tab_choice_labels(state.tabs)
@@ -535,24 +568,20 @@ class TkDocking:
         choices.selection_set(selected)
         choices.activate(selected)
         choices.configure(width=min(max(map(len, labels)) + 3, 54), height=min(len(labels), 10))
-        if len(labels) > 10:
+        scroll = len(labels) > 10 or choices.winfo_reqheight() > height
+        if scroll:
             if pane.scrollbar is None:
                 pane.scrollbar = Scrollbar(pane.popup, command=choices.yview, takefocus=False)
                 choices.configure(yscrollcommand=pane.scrollbar.set)
             pane.scrollbar.pack(side="right", fill="y", before=choices)
         elif pane.scrollbar is not None:
             pane.scrollbar.pack_forget()
-        gutter = pane.scrollbar.winfo_reqwidth() if pane.scrollbar is not None and len(labels) > 10 else 0
+        gutter = pane.scrollbar.winfo_reqwidth() if pane.scrollbar is not None and scroll else 0
         w, h = min(width, choices.winfo_reqwidth() + gutter), min(height, choices.winfo_reqheight())
-        popup_x = min(pane.button.winfo_rootx(), x + width - w)
-        below = pane.button.winfo_rooty() + pane.button.winfo_height()
-        popup_y = min(below, y + height - h)
-        # Leading '-' means distance from the far edge in Tk geometry. Keep
-        # the '+' origin marker even for negative virtual desktop coordinates.
-        pane.popup.geometry(f"{w}x{h}+{popup_x}+{popup_y}")
-        pane.popup.deiconify()
-        choices.see(selected)
-        choices.focus_set()
+        popup_x = min(pane.button.winfo_rootx() - x, width - w)
+        below = pane.button.winfo_rooty() - y + pane.button.winfo_height()
+        pane.popup.place(x=popup_x, y=min(below, height - h), width=w, height=h)
+        pane.popup.lift()
 
     def _hover(self, region: str, event: Event) -> None:
         pane = self._panes[region]
@@ -583,7 +612,7 @@ class TkDocking:
     def _dismiss(self, region: str, _event: Event | None = None, *, focus_trigger: bool = False) -> str:
         pane = self._panes.get(region)
         if pane is not None:
-            pane.popup.withdraw()
+            pane.popup.place_forget()
             self._restore_selection(region)
             if focus_trigger:
                 pane.button.focus_set()

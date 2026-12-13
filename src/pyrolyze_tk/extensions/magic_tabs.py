@@ -53,7 +53,9 @@ class _NotebookSelection:
         notebook.bind("<Key-Right>", partial(self._on_cycle, 1), add=True)
         notebook.bind("<Control-Key-Tab>", partial(self._on_cycle, 1), add=True)
         notebook.bind("<Control-Shift-Key-Tab>", partial(self._on_cycle, -1), add=True)
-        notebook.bind("<Control-Key-ISO_Left_Tab>", partial(self._on_cycle, -1), add=True)
+        if notebook.tk.call("tk", "windowingsystem") == "x11":
+            # X11 reports Shift+Tab as its own keysym, which other platforms reject.
+            notebook.bind("<Control-Key-ISO_Left_Tab>", partial(self._on_cycle, -1), add=True)
         self._bind_wheel(notebook)
         self.project(self._wanted)
 

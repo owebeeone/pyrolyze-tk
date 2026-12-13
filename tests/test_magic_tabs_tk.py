@@ -148,6 +148,12 @@ def descendants(parent, widget_type):
             yield from descendants(child, widget_type)
 
 
+def visible_chooser():
+    choices, = (child for child in descendants(window, tk.Listbox) if child.winfo_viewable())
+    assert choices.winfo_toplevel() is window
+    return choices.master, choices
+
+
 def page(notebook):
     return notebook.nametowidget(notebook.select())
 
@@ -188,8 +194,7 @@ try:
     before = desk.snapshot
     button.invoke()
     flush()
-    popup, = button.winfo_children()
-    choices, = (w for w in popup.winfo_children() if isinstance(w, tk.Listbox))
+    popup, choices = visible_chooser()
     assert choices.size() == 14 and choices.get(0) != choices.get(1)
     assert choices.bbox(13) and "Project 13" in choices.get(13)
     assert any(w.winfo_viewable() for w in popup.winfo_children() if isinstance(w, ttk.Scrollbar))
@@ -218,6 +223,8 @@ try:
     left.event_generate("<Left>")
     flush()
     assert desk.presentation.active == ids[13] and 13 in visible()
+    # Windows defaults to a screen-sized maximum even for programmatic resizes.
+    window.maxsize(3600, window.maxsize()[1])
     window.geometry("3600x400")
     flush()
     assert len(visible()) == 14 and left.index("current") == 13
@@ -232,13 +239,24 @@ try:
     window.geometry("600x400+-910+-475")
     flush()
     button, = (child for child in left.master.winfo_children() if isinstance(child, ttk.Button))
-    popup, = button.winfo_children()
-    button.invoke()
+    window.focus_force()
     flush()
-    assert popup.winfo_ismapped()
+    def click():
+        for event in ("<Enter>", "<ButtonPress-1>", "<ButtonRelease-1>"):
+            button.event_generate(event, x=8, y=8)
+            flush()
+    click()
+    popup, choices = visible_chooser()
+    click()
+    assert not popup.winfo_ismapped()
+    click()
+    window.geometry("500x400")
+    flush()
+    assert not popup.winfo_ismapped()
+    click()
+    assert choices.focus_get() is choices
     assert abs(popup.winfo_rootx() - button.winfo_rootx()) <= 2
     assert abs(popup.winfo_rooty() - button.winfo_rooty() - button.winfo_height()) <= 2
-    choices, = popup.winfo_children()
     assert choices.size() == 2 and "First" in choices.get(0)
     choices.event_generate("<ButtonPress-1>", x=8, y=6)
     choices.event_generate("<ButtonRelease-1>", x=8, y=6)
@@ -654,10 +672,9 @@ try:
     single, = descendants(window, ttk.Notebook)
     assert desk.snapshot is before and len(single.tabs()) == 2
     chooser, = (widget for widget in single.master.winfo_children() if isinstance(widget, ttk.Button))
-    popup, = chooser.winfo_children()
-    choices, = popup.winfo_children()
     chooser.invoke()
     flush()
+    popup, choices = visible_chooser()
     assert "resident" in choices.get(0)
     choices.selection_clear(0, "end")
     choices.selection_set(0)
