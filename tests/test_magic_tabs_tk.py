@@ -12,7 +12,8 @@ import pytest
 pytest.importorskip("tkinter")
 
 
-@pytest.mark.parametrize("case", ["lifetime", "selection", "replace_float", "replace_workbench", "no_outlet"])
+@pytest.mark.parametrize("case", ["chooser-location", "splitter", "crowded", "lifetime", "selection", "replace_float", "replace_workbench", "no_outlet", "docking",
+                                  "subscriber-failure", "rejected-resize", "clipped-native", "clipped-insertion"])
 def test_magic_tabs_native_inspector(case: str) -> None:
     result = subprocess.run(
         [sys.executable, "-c", dedent(_HARNESS + _CASES[case])],
@@ -30,7 +31,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from pyrolyze.compiler import load_transformed_namespace
-from pyrolyze.magic_tabs import Applied, Rejected, TabBinding, Workbench, WorkbenchDisposed
+from pyrolyze.magic_tabs import Applied, LayoutVariant, PaneGroup, Rejected, TabBinding, Workbench, WorkbenchDisposed
 from pyrolyze_tk.native_host import mount_root
 
 source = """
@@ -105,7 +106,7 @@ def bind(request):
         events.append(("release", tab_id))
 
     context = {"value": request.descriptor, "mount": mount, "unmount": unmount}
-    return TabBinding("Inspector", ns["inspector"], context=context, release=release)
+    return TabBinding("Inspector", ns["inspector"], context=context, context_label=request.descriptor, release=release)
 
 
 def on_closed(event):
@@ -166,6 +167,103 @@ def context(parent):
 '''
 
 _CASES = {
+    "crowded": '''
+show()
+try:
+    window.geometry("500x400")
+    ids = [open_inspector("Same" if i < 2 else "Project " + str(i)) for i in range(14)]
+    flush()
+    button, = (child for child in left.master.winfo_children() if isinstance(child, ttk.Button))
+    assert "14" in button.cget("text")
+    assert len(left.tabs()) == 14 and left.index("current") == 13
+    def visible():
+        return [i for i in range(14) if left.tab(i, "state") == "normal"]
+    assert 13 in visible() and len(visible()) < 14
+    assert "Project 13" in button.cget("text")
+    before = desk.snapshot
+    button.invoke()
+    flush()
+    popup, = button.winfo_children()
+    choices, = (w for w in popup.winfo_children() if isinstance(w, tk.Listbox))
+    assert choices.size() == 14 and choices.get(0) != choices.get(1)
+    assert choices.bbox(13) and "Project 13" in choices.get(13)
+    assert any(w.winfo_viewable() for w in popup.winfo_children() if isinstance(w, ttk.Scrollbar))
+    choices.focus_force()
+    choices.event_generate("<Up>")
+    flush()
+    assert left.index("current") == 12 and desk.snapshot is before
+    choices.event_generate("<Escape>")
+    flush()
+    assert left.index("current") == 13 and 13 in visible() and desk.snapshot is before
+    button.invoke()
+    flush()
+    choices.focus_force()
+    choices.selection_clear(0, "end")
+    choices.selection_set(1)
+    choices.event_generate("<<ListboxSelect>>")
+    flush()
+    assert left.index("current") == 1 and desk.snapshot is before
+    choices.event_generate("<Return>")
+    flush()
+    assert desk.presentation.active == ids[1] and 1 in visible()
+    left.focus_force()
+    left.event_generate("<Left>")
+    flush()
+    assert desk.presentation.active == ids[0]
+    left.event_generate("<Left>")
+    flush()
+    assert desk.presentation.active == ids[13] and 13 in visible()
+    window.geometry("3600x400")
+    flush()
+    assert len(visible()) == 14 and left.index("current") == 13
+finally:
+    root.close()
+''',
+    "chooser-location": '''
+show()
+try:
+    open_inspector("First")
+    second = open_inspector("Current")
+    window.geometry("600x400+-910+-475")
+    flush()
+    button, = (child for child in left.master.winfo_children() if isinstance(child, ttk.Button))
+    popup, = button.winfo_children()
+    button.invoke()
+    flush()
+    assert popup.winfo_ismapped()
+    assert abs(popup.winfo_rootx() - button.winfo_rootx()) <= 2
+    assert abs(popup.winfo_rooty() - button.winfo_rooty() - button.winfo_height()) <= 2
+    choices, = popup.winfo_children()
+    assert choices.size() == 2 and "First" in choices.get(0)
+    choices.event_generate("<ButtonPress-1>", x=8, y=6)
+    choices.event_generate("<ButtonRelease-1>", x=8, y=6)
+    flush()
+    assert not popup.winfo_ismapped() and desk.presentation.active != second
+finally:
+    root.close()
+''',
+    "splitter": '''
+show()
+try:
+    open_inspector()
+    open_inspector("Other", region="right")
+    flush()
+    grip, = (child for child in left.master.master.winfo_children() if child.winfo_class() == "MagicTabsSplitter")
+    old = left.master.winfo_width()
+    before = desk.snapshot
+    x = grip.winfo_rootx() + 2
+    def send(kind, delta):
+        grip.event_generate(kind, x=x + delta - grip.winfo_rootx(), y=25)
+        flush()
+    send("<ButtonPress-1>", 0)
+    send("<B1-Motion>", 72)
+    assert left.master.winfo_width() == old + 72 and desk.snapshot is before
+    send("<ButtonRelease-1>", 72)
+    assert left.master.winfo_width() == old + 72 and desk.snapshot.tabs == before.tabs
+    assert desk.snapshot.revision == before.revision + 1
+finally:
+    root.close()
+''',
     "lifetime": '''
 show()
 try:
@@ -369,5 +467,423 @@ try:
     assert desk.snapshot is before and len(left.tabs()) == 1
 finally:
     root.close()
+''',
+    "docking": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, responsive=(
+    LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
+    LayoutVariant("narrow", "single", "single"),
+))
+show()
+try:
+    window.geometry("680x400")
+    inspector = open_inspector("edited", "left")
+    resident = open_inspector("resident", "right")
+    flush()
+    edit(page(left)).invoke()
+    flush()
+
+    def tab_at(notebook):
+        for y in range(35):
+            for x in range(3, notebook.winfo_width(), 3):
+                if notebook.identify(x, y) and notebook.tk.call(str(notebook), "index", f"@{x},{y}") == 0:
+                    return notebook.winfo_rootx() + x, notebook.winfo_rooty() + y
+        raise AssertionError("missing tab hit target")
+
+    def send(sequence, point, notebook=None):
+        source_notebook = left if notebook is None else notebook
+        x, y = point
+        source_notebook.event_generate(sequence, x=x-source_notebook.winfo_rootx(),
+                                       y=y-source_notebook.winfo_rooty(), rootx=x, rooty=y)
+
+    source = tab_at(left)
+    slot = tab_at(right)
+    before = desk.snapshot
+
+    def covered_drop(source_widget, start, target, when):
+        surface = right.master.master
+        cover = ttk.Button(surface, text="Foreground")
+        x, y = target
+
+        def cover_target():
+            cover.place(x=x - surface.winfo_rootx() - 2, y=y - surface.winfo_rooty() - 2, width=30, height=30)
+            cover.lift()
+            flush()
+            assert surface.winfo_containing(x, y) is cover
+
+        try:
+            if when == "hover":
+                cover_target()
+            send("<ButtonPress-1>", start, source_widget)
+            send("<B1-Motion>", target, source_widget)
+            flush()
+            outlines = [widget for widget in surface.winfo_children() if isinstance(widget, tk.Frame)
+                        and widget.cget("background") == "#4385e0" and widget.winfo_ismapped()]
+            assert bool(outlines) == (when == "painted")
+            if when == "painted":
+                cover_target()
+            send("<ButtonRelease-1>", target, source_widget)
+            flush()
+        finally:
+            cover.destroy()
+
+    for when in ("hover", "painted"):
+        covered_drop(left, source, slot, when)
+        assert desk.snapshot is before
+    send("<ButtonPress-1>", source)
+    send("<B1-Motion>", slot)
+    send("<ButtonRelease-1>", slot)
+    flush()
+    assert desk.snapshot is before
+
+    left.focus_force()
+    flush()
+    send("<ButtonPress-1>", source)
+    send("<B1-Motion>", slot)
+    flush()
+    surface = right.master.master
+    centre = (right.master.winfo_rootx() + right.master.winfo_width() // 2,
+              right.master.winfo_rooty() + right.master.winfo_height() // 2)
+    send("<B1-Motion>", centre)
+    flush()
+    guides = [w for w in surface.winfo_children() if isinstance(w, tk.Label) and w.winfo_viewable()]
+    assert len(guides) == 6 and any("Inspector" in w.cget("text") for w in guides)
+    assert any("Join" in w.cget("text") for w in guides)
+    below = next(w for w in guides if "Below" in w.cget("text"))
+    send("<B1-Motion>", (below.winfo_rootx() + 8, below.winfo_rooty() + 8))
+    flush()
+    # Our own divider must not strike through the middle row of target names.
+    assert surface.winfo_containing(*centre) in guides
+    left.event_generate("<Escape>")
+    send("<ButtonRelease-1>", slot)
+    flush()
+    assert all(not w.winfo_exists() or not w.winfo_viewable() for w in guides)
+    assert desk.snapshot is before
+
+    send("<ButtonPress-1>", source)
+    send("<B1-Motion>", slot)
+    flush()
+    assert desk.snapshot is before
+    send("<ButtonRelease-1>", slot)
+    flush()
+    assert not left.tabs() and len(right.tabs()) == 2
+    assert tuple(tab.id for tab in desk.presentation.regions[1].tabs) == (inspector, resident)
+    assert edit(page(right)).cget("text") == "Edits: 1"
+    assert events.count(("bind", inspector)) == 1
+
+    empty = left.master
+    target = empty.winfo_rootx() + empty.winfo_width() // 2, empty.winfo_rooty() + empty.winfo_height() // 2
+    before = desk.snapshot
+    cover = tk.Frame(empty.master, background="red")
+    try:
+        send("<ButtonPress-1>", tab_at(right), right)
+        send("<B1-Motion>", target, right)
+        flush()
+        cover.place(x=empty.winfo_x() + 6, y=empty.winfo_y() + 1, width=1, height=1)
+        cover.lift()
+        flush()
+        send("<ButtonRelease-1>", target, right)
+        flush()
+        assert desk.snapshot is before
+    finally:
+        cover.destroy()
+    send("<ButtonPress-1>", tab_at(right), right)
+    send("<B1-Motion>", target, right)
+    flush()
+    send("<ButtonRelease-1>", target, right)
+    flush()
+    assert desk.presentation.docking_layout == before.docking_layout
+    assert desk.presentation.regions[0].tabs[0].id == inspector
+    desk.move(inspector, region="right", before=resident)
+    flush()
+
+    old = right.master
+    original = old.winfo_x(), old.winfo_y(), old.winfo_width(), old.winfo_height()
+    edge = old.winfo_rootx() + old.winfo_width() - 3, old.winfo_rooty() + old.winfo_height() // 2
+    before = desk.snapshot
+    for when in ("hover", "painted"):
+        covered_drop(right, tab_at(right), edge, when)
+        assert desk.snapshot is before
+    surface = old.master
+    cover = tk.Frame(surface, background="red")
+    try:
+        for when in ("before-exposure", "painted"):
+            send("<ButtonPress-1>", tab_at(right), right)
+            send("<B1-Motion>", edge, right)
+            if when == "painted":
+                flush()
+            divider = original[0] + (original[2] - 4) // 2
+            cover.place(x=divider + 1, y=original[1] + 8, width=1, height=1)
+            cover.lift()
+            flush()
+            point = surface.winfo_rootx() + divider + 1, surface.winfo_rooty() + original[1] + 8
+            assert surface.winfo_containing(*point) is cover and surface.winfo_containing(*edge) is right
+            send("<ButtonRelease-1>", edge, right)
+            flush()
+            assert desk.snapshot is before
+            cover.place_forget()
+    finally:
+        cover.destroy()
+    send("<ButtonPress-1>", tab_at(right), right)
+    send("<B1-Motion>", edge, right)
+    flush()
+    send("<ButtonRelease-1>", edge, right)
+    flush()
+    split = next(region.id for region in desk.presentation.regions if region.id not in ("left", "right"))
+    moved = next(notebook for notebook in descendants(window, ttk.Notebook) if notebook.tabs() and context(page(notebook)) == "edited")
+    x, y, width, height = original
+    first = (width - 4) // 2
+    assert (old.winfo_x(), old.winfo_y(), old.winfo_width(), old.winfo_height()) == (x, y, first, height)
+    assert (moved.master.winfo_x(), moved.master.winfo_y(), moved.master.winfo_width(), moved.master.winfo_height()) == (
+        x + first + 4, y, width - first - 4, height,
+    )
+
+    assert isinstance(desk.detach(inspector), Applied)
+    flush()
+    host = floating()
+    assert edit(host).cget("text") == "Edits: 1"
+    host.tk.call(host.protocol("WM_DELETE_WINDOW"))
+    flush()
+    before = desk.snapshot
+    window.geometry("390x400")
+    flush()
+    single, = descendants(window, ttk.Notebook)
+    assert desk.snapshot is before and len(single.tabs()) == 2
+    chooser, = (widget for widget in single.master.winfo_children() if isinstance(widget, ttk.Button))
+    popup, = chooser.winfo_children()
+    choices, = popup.winfo_children()
+    chooser.invoke()
+    flush()
+    assert "resident" in choices.get(0)
+    choices.selection_clear(0, "end")
+    choices.selection_set(0)
+    choices.event_generate("<<ListboxSelect>>")
+    flush()
+    assert desk.presentation.active == inspector and context(page(single)) == "resident"
+    choices.event_generate("<Leave>")
+    flush()
+    assert popup.winfo_ismapped() and desk.presentation.active == inspector and context(page(single)) == "edited"
+    choices.event_generate("<<ListboxSelect>>")
+    flush()
+    assert context(page(single)) == "resident"
+    choices.focus_force()
+    choices.event_generate("<Escape>")
+    flush()
+    assert not popup.winfo_ismapped() and chooser.focus_get() is chooser
+    assert desk.presentation.active == inspector and context(page(single)) == "edited"
+    chooser.invoke()
+    flush()
+    choices.focus_force()
+    choices.event_generate("<Up>")
+    flush()
+    assert context(page(single)) == "resident" and desk.presentation.active == inspector
+    choices.event_generate("<Return>")
+    flush()
+    assert desk.presentation.active == resident and single.focus_get() is single
+    chooser.invoke()
+    flush()
+    choices.focus_force()
+    edit(page(single)).focus_force()
+    flush()
+    assert not popup.winfo_ismapped() and single.focus_get() is edit(page(single))
+    window.geometry("680x400")
+    flush()
+    assert tuple(region.id for region in desk.presentation.regions) == ("left", "right", split)
+    restored = next(notebook for notebook in descendants(window, ttk.Notebook)
+                    if notebook.tabs() and context(page(notebook)) == "edited")
+    assert edit(page(restored)).cget("text") == "Edits: 1"
+    desk.close(inspector)
+    flush()
+    assert events.count(("release", inspector)) == 1
+finally:
+    root.close()
+''',
+    "subscriber-failure": '''
+show()
+try:
+    inspector = open_inspector()
+    flush()
+    observed = []
+
+    def fail():
+        raise RuntimeError("broken committed observer")
+
+    stop = desk._ref().subscribe(fail)
+    desk._ref().subscribe(lambda: observed.append(desk.snapshot.tabs))
+    assert isinstance(desk.close(inspector), Applied)
+    flush()
+    assert observed == [()] and not left.tabs()
+    assert [entry for entry in events if entry[1] == inspector] == [
+        ("bind", inspector), ("mount", inspector), ("unmount", inspector), ("release", inspector), ("closed", inspector),
+    ]
+    stop()
+finally:
+    root.close()
+''',
+    "rejected-resize": '''
+def resize_and_fail(request):
+    if request.descriptor == "rejected":
+        window.geometry("390x400")
+        flush()
+        assert tuple(region.id for region in desk.presentation.regions) == ("left", "right")
+        raise ValueError("rejected bind")
+    return bind(request)
+
+desk = Workbench(("left", "right"), resize_and_fail, responsive=(
+    LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
+    LayoutVariant("narrow", "single", "single"),
+))
+show()
+try:
+    window.geometry("680x400")
+    inspector = open_inspector()
+    flush()
+    before = desk.snapshot
+    result = desk.open("rejected", region="right")
+    assert isinstance(result, Rejected) and result.reason == "rejected bind"
+    flush()
+    assert desk.snapshot is before
+    assert desk.presentation.docking_layout == "single" and desk.presentation.active == inspector
+    notebook, = descendants(window, ttk.Notebook)
+    assert context(page(notebook)) == "Loan 842"
+finally:
+    root.close()
+''',
+    "clipped-native": '''
+from pyrolyze_tk.extensions._tab_docking import TkDocking
+from pyrolyze.magic_tabs.drag import DockDrag
+
+host = tk.Tk()
+host.geometry("600x300")
+try:
+    for populated in (False, True):
+        desk = Workbench(("left", "right"), bind)
+        moving = desk.open("moving", region="left").tab_id
+        right_ids = [desk.open(f"right {i}", region="right").tab_id for i in range(180 if populated else 1)]
+
+        clip = tk.Frame(host)
+        clip.place(x=0, y=0, width=350 if not populated else 500, height=250)
+        surface = tk.Frame(clip)
+        surface.place(x=0, y=0, width=500 if not populated else 300, height=250)
+        adapter = TkDocking(desk)
+        adapter.mount(surface)
+        notebooks = {}
+        for region, ids in (("left", [moving]), ("right", right_ids)):
+            holder = tk.Frame(surface)
+            notebook = ttk.Notebook(holder)
+            attached = {}
+            for tab_id in ids:
+                tab = ttk.Frame(notebook)
+                notebook.add(tab, text="A long notebook tab")
+                attached[str(tab)] = tab_id
+            adapter.attach(region, notebook, attached)
+            notebooks[region] = notebook
+        host.update()
+        area = notebooks["right"].master
+        bounds = (area.winfo_rootx(), area.winfo_rooty(), area.winfo_width(), area.winfo_height())
+        x, y, width, height = bounds
+        target = ((x + width - 4 if populated else x + 4), y + height // 2)
+        drag = DockDrag(desk, "left", moving)
+        if populated:
+            measured = adapter._measure("right", adapter._panes["right"], bounds)
+            assert 0 < len(measured.tabs) < len(right_ids)
+        else:
+            assert adapter._resolve(drag, target) is None, "the split divider is clipped by the native parent"
+            clip.place_configure(width=500)
+            host.update()
+        cue = adapter._resolve(drag, target)
+        assert cue is not None and cue.edge == ("right" if populated else "left")
+        adapter._show(cue)
+        host.update()
+        assert adapter._painted == cue
+        if not populated:
+            before = desk.snapshot
+            clip.place_configure(width=350)
+            host.update()
+            assert adapter._resolve(drag, target) is None
+            assert drag.release(adapter._painted, adapter._resolve(drag, target)) is None
+            assert desk.snapshot is before
+            clip.place_configure(width=500)
+            host.update()
+            drag = DockDrag(desk, "left", moving)
+            cue = adapter._resolve(drag, target)
+            adapter._show(cue)
+            host.update()
+            assert adapter._painted == cue
+        assert isinstance(drag.release(adapter._painted, adapter._resolve(drag, target)), Applied)
+        assert len(desk.presentation.regions) == 3
+        adapter.unmount(surface)
+        desk.dispose()
+        clip.destroy()
+finally:
+    host.destroy()
+''',
+    "clipped-insertion": '''
+from pyrolyze_tk.extensions._tab_docking import TkDocking
+from pyrolyze.magic_tabs.drag import DockDrag
+
+host = tk.Tk()
+host.geometry("600x350")
+try:
+    desk = Workbench(("top", "bottom"), bind, layout=PaneGroup(("top", "bottom"), vertical=True))
+    moving = desk.open("moving", region="top").tab_id
+    resident = desk.open("resident", region="bottom").tab_id
+    clip = tk.Frame(host)
+    clip.place(x=0, y=0, width=500, height=300)
+    surface = tk.Frame(clip)
+    surface.place(x=0, y=0, width=450, height=300)
+    adapter = TkDocking(desk)
+    adapter.mount(surface)
+    for region, tab_id in (("top", moving), ("bottom", resident)):
+        holder = tk.Frame(surface)
+        notebook = ttk.Notebook(holder)
+        tab = ttk.Frame(notebook)
+        notebook.add(tab, text="An especially long resident tab with a distinguishable label")
+        adapter.attach(region, notebook, {str(tab): tab_id})
+    host.update()
+    pane = adapter._panes["bottom"]
+    holder = pane.notebook.master
+    bounds = (holder.winfo_rootx(), holder.winfo_rooty(), holder.winfo_width(), holder.winfo_height())
+    measured = adapter._measure("bottom", pane, bounds)
+    x, y, width, height = measured.tabs[0].bounds
+    target = (x + width // 4, y + height // 2)
+    drag = DockDrag(desk, "top", moving)
+    cue = adapter._resolve(drag, target)
+    assert cue is not None and cue.before == resident
+    adapter._show(cue)
+    host.update()
+    assert adapter._painted == cue
+    marker_point = (cue.marker[0] + 1, cue.marker[1] + 1)
+    assert host.winfo_containing(*marker_point) in adapter._markers
+    assert adapter._resolve(drag, marker_point) == cue
+
+    # Keep the pointer over the tab while its insertion line falls outside the visible ancestor.
+    clip_offset = target[0] - host.winfo_rootx() - 2
+    clip.place_configure(x=clip_offset, width=60)
+    surface.place_configure(x=-clip_offset)
+    host.update()
+    assert host.winfo_containing(*target) is pane.notebook
+    assert host.winfo_containing(*marker_point) not in adapter._markers
+    before = desk.snapshot
+    assert adapter._resolve(drag, target) is None
+    assert drag.release(adapter._painted, adapter._resolve(drag, target)) is None
+    assert desk.snapshot is before
+    adapter.cancel()
+    adapter._show(cue)
+    host.update()
+    assert adapter._painted is None
+    clip.place_configure(x=0, width=500)
+    surface.place_configure(x=0)
+    host.update()
+    drag = DockDrag(desk, "top", moving)
+    cue = adapter._resolve(drag, target)
+    assert cue is not None and cue.before == resident
+    adapter.cancel()
+    adapter._show(cue)
+    host.update()
+    assert isinstance(drag.release(adapter._painted, adapter._resolve(drag, target)), Applied)
+    adapter.unmount(surface)
+    desk.dispose()
+finally:
+    host.destroy()
 ''',
 }

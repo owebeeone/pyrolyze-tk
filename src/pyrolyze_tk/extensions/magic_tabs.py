@@ -2,7 +2,7 @@
 """Tk notebook panes and owned floating windows for Magic Tabs."""
 
 from functools import partial
-from tkinter import Event, TclError
+from tkinter import Event
 from tkinter.ttk import Frame, Notebook
 from typing import Literal
 
@@ -10,6 +10,8 @@ from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, use
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, TabId, Workbench
 from pyrolyze.windows import Window
 from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
+
+from ._tab_docking import TkDocking
 
 
 def _hold_content(workbench: Workbench, tab_id: TabId, frame: Frame) -> None:
@@ -25,9 +27,10 @@ def _hold_content(workbench: Workbench, tab_id: TabId, frame: Frame) -> None:
 
 
 class _NotebookSelection:
-    def __init__(self, workbench: Workbench, region_id: str) -> None:
+    def __init__(self, workbench: Workbench, region_id: str, docking: TkDocking) -> None:
         self._workbench = workbench
         self._region_id = region_id
+        self._docking = docking
         self._notebook: Notebook | None = None
         self._pages: dict[str, TabId] = {}
         self._wanted: TabId | None = None
@@ -45,7 +48,7 @@ class _NotebookSelection:
 
     def mount(self, notebook: Notebook) -> None:
         self._notebook = notebook
-        notebook.bind("<Button-1>", self._on_click, add=True)
+        self._docking.attach(self._region_id, notebook, self._pages)
         notebook.bind("<Key-Left>", partial(self._on_cycle, -1), add=True)
         notebook.bind("<Key-Right>", partial(self._on_cycle, 1), add=True)
         notebook.bind("<Control-Key-Tab>", partial(self._on_cycle, 1), add=True)
@@ -58,6 +61,7 @@ class _NotebookSelection:
         if self._notebook is notebook:
             self._cancel_projection()
             self._unbind_wheel(notebook)
+            self._docking.detach(self._region_id, notebook)
             self._notebook = None
 
     def _bind_wheel(self, notebook: Notebook) -> None:
@@ -118,20 +122,6 @@ class _NotebookSelection:
         result = self._workbench.select(tab_id, from_region=self._region_id)
         return not isinstance(result, Rejected)
 
-    def _on_click(self, event: Event) -> Literal["break"] | None:
-        notebook = self._notebook
-        if notebook is None:
-            return None
-        try:
-            index = notebook.index(f"@{event.x},{event.y}")
-        except (TclError, ValueError):
-            return None
-        page = notebook.tabs()[index]
-        if notebook.tab(page, "state") == "normal" and not self._activate(page):
-            return "break"
-        # Let the Notebook class binding handle native selection and focus.
-        return None
-
     def _on_cycle(self, direction: int, _event: Event) -> Literal["break"] | None:
         notebook = self._notebook
         if notebook is None or not notebook.select():
@@ -140,8 +130,10 @@ class _NotebookSelection:
         current = notebook.index("current")
         for offset in range(1, len(pages)):
             page = pages[(current + direction * offset) % len(pages)]
-            if notebook.tab(page, "state") == "normal":
+            if notebook.tab(page, "state") != "disabled":
                 if self._activate(page):
+                    if notebook.tab(page, "state") == "hidden":
+                        notebook.tab(page, state="normal")
                     notebook.select(page)
                 break
         return "break"
@@ -164,7 +156,7 @@ class _NotebookSelection:
         selected = self._wanted
         if notebook is None or selected is None or self._wheel_start is not None:
             return
-        region = next((region for region in self._workbench.snapshot.regions if region.id == self._region_id), None)
+        region = next((region for region in self._workbench.presentation.regions if region.id == self._region_id), None)
         if region is None or region.selected != selected:
             return
         for page in notebook.tabs():
@@ -174,24 +166,28 @@ class _NotebookSelection:
 
 
 @pyrolyze
-def _Pane(workbench: Workbench, region: Region) -> None:
-    selection = use_memo(lambda: _NotebookSelection(workbench, region.id), deps=(workbench, region.id))
+def _Pane(workbench: Workbench, region: Region, docking: TkDocking) -> None:
+    selection = use_memo(lambda: _NotebookSelection(workbench, region.id, docking), deps=(workbench, region.id, docking))
     use_effect(lambda: selection.project(region.selected), deps=(selection, region.tabs, region.selected))
-    with Tk.CNotebook(on_mount=selection.mount, on_unmount=selection.unmount):
-        for tab in keyed(region.tabs, key=lambda tab: tab.id):
-            with mount(Tk.mounts.tab(text=tab.title)):
-                with Tk.CTtkFrame(on_mount=partial(selection.attach_page, tab.id),
-                                  on_unmount=selection.detach_page):
-                    advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)
+    with Tk.CTtkFrame():
+        with mount(Tk.mounts.pack(fill="both", expand=True)):
+            with Tk.CNotebook(on_mount=selection.mount, on_unmount=selection.unmount):
+                for tab in keyed(region.tabs, key=lambda tab: tab.id):
+                    with mount(Tk.mounts.tab(text=tab.title)):
+                        with Tk.CTtkFrame(on_mount=partial(selection.attach_page, tab.id),
+                                          on_unmount=selection.detach_page):
+                            advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)
 
 
 @pyrolyze
 def DockedTabs(workbench: Workbench, arrangement: Arrangement) -> None:
     """Compose the workbench's docked notebooks side by side."""
-    with Tk.CTtkFrame():
+    docking = use_memo(lambda: TkDocking(workbench), deps=(workbench,))
+    use_effect(lambda: docking.project(arrangement), deps=(docking, arrangement))
+    with Tk.CTtkFrame(on_mount=docking.mount, on_unmount=docking.unmount):
         for region in keyed(arrangement.regions, key=lambda region: region.id):
             with mount(Tk.mounts.pack(side="left", fill="both", expand=True)):
-                with _Pane(workbench, region):
+                with _Pane(workbench, region, docking):
                     for tab in keyed(region.tabs, key=lambda tab: tab.id):
                         advertise_mount(tab.mount_name, target=mount_key(tab.mount_name), expose=True)
 
