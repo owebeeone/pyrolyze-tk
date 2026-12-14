@@ -753,7 +753,12 @@ try:
             cover.lift()
             flush()
             point = surface.winfo_rootx() + divider + 1, surface.winfo_rooty() + original[1] + 8
-            assert surface.winfo_containing(*point) is cover and surface.winfo_containing(*edge) is right
+            assert surface.winfo_containing(*point) is cover
+            # Depending on the theme's border width the page can fill this edge.
+            hit = surface.winfo_containing(*edge)
+            while hit is not None and hit is not right:
+                hit = hit.master
+            assert hit is right
             send("<ButtonRelease-1>", edge, right)
             flush()
             assert desk.snapshot is before
