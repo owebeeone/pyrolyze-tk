@@ -145,7 +145,7 @@ class Layout:
             if widget not in self.targets:
                 x, y, w, h = end
                 start = (x, y + min(16, h), w, h) if self.targets else end
-            if recipe and start != end and not reduced_motion():
+            if recipe and start != end and not self.owner.system_reduced():
                 move = Move(start, end)
                 if widget in old:
                     move.speed = old[widget].velocity
@@ -164,7 +164,7 @@ class Layout:
     def tick(self, now: float) -> None:
         recipe = self.owner.recipe
         elapsed = now - self.started
-        done = not recipe or reduced_motion() or elapsed >= recipe.seconds
+        done = not recipe or self.owner.system_reduced() or elapsed >= recipe.seconds
         for child, move in self.moves.items():
             if child.winfo_exists() and getattr(child, "_motion_parent", None) is self:
                 self.place(child, move.end if done else move.sample(recipe, elapsed))
@@ -201,6 +201,7 @@ class Controller:
         self.amount = 0.
         self.hover = False
         self.mode = Mode.NORMAL
+        self.follow_system = True
         widget._pyrolyze_motion = self
         widget.bind("<Destroy>", lambda event: self.close(), add=True)
         if isinstance(widget, Buttons):
@@ -221,11 +222,16 @@ class Controller:
         for source in self.binding.sources:
             self.unsubscribe.append(source.subscribe_priority(self.refresh))
 
+    def system_reduced(self) -> bool:
+        return self.follow_system and reduced_motion()
+
     def refresh(self, _: object = None) -> None:
         if self.closed:
             return
         policy = self.binding.policy(self.policy)
         self.mode = policy.mode
+        old_follow = self.follow_system
+        self.follow_system = policy.follow_system
         local = self.binding.local
         widget = self.widget
         if isinstance(widget, (*Frames, ttk.Notebook)):
@@ -235,9 +241,9 @@ class Controller:
             if isinstance(widget, Frames):
                 if self.layout is None and local != Motion.OFF and (recipe or self.binding.sources):
                     self.layout = Layout(self)
-                if self.layout and old != self.recipe and self.layout.moves:
+                if self.layout and (old != self.recipe or old_follow != self.follow_system) and self.layout.moves:
                     self.layout.retarget(self.layout.targets)
-            elif self.strip and old != self.recipe:
+            elif self.strip and (old != self.recipe or old_follow != self.follow_system):
                 self.strip.refresh()
             if isinstance(local, LayoutMotion) or local == Motion.DEFAULT:
                 local = MISSING

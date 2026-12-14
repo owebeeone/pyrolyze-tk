@@ -66,7 +66,7 @@ class Strip:
     def refresh(self) -> None:
         if self.closed:
             return
-        if not self.owner.recipe or motion.reduced_motion():
+        if not self.owner.recipe or self.owner.system_reduced():
             self.finish()
             return
         old, self.moves = self.moves, {}
@@ -99,7 +99,7 @@ class Strip:
         if self.closed or self.paused is not None:
             return
         elapsed = perf_counter() - self.started
-        if not self.owner.recipe or motion.reduced_motion() or elapsed >= self.owner.recipe.seconds:
+        if not self.owner.recipe or self.owner.system_reduced() or elapsed >= self.owner.recipe.seconds:
             self.finish()
         else:
             self.draw(elapsed)
