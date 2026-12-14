@@ -9,7 +9,7 @@ from pyrolyze.magic_tabs import Arrangement, Floating, PaneBounds, Rejected, Tab
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit, contains, cue_strokes
 
-from ._tab_strip import set_strip_colors, style_strip, tab_widths
+from ._tab_strip import set_strip_colors, style_scrollbar, style_strip, tab_widths
 from ._tab_motion import Strip
 from pyrolyze_tk import motion
 
@@ -86,6 +86,8 @@ class TkDocking:
         self._tab_colors = dict(colors)
         for pane in self._panes.values():
             set_strip_colors(pane.notebook, self._tab_colors)
+            if isinstance(pane, _ChooserPane) and pane.scrollbar is not None:
+                style_scrollbar(pane.scrollbar, self._tab_colors)
 
     def mount(self, root: Frame) -> None:
         self._root = root
@@ -762,6 +764,8 @@ class TkDocking:
             if pane.scrollbar is None:
                 pane.scrollbar = Scrollbar(pane.popup, command=choices.yview, takefocus=False)
                 choices.configure(yscrollcommand=pane.scrollbar.set)
+                if self._tab_colors is not None:
+                    style_scrollbar(pane.scrollbar, self._tab_colors)
             pane.scrollbar.pack(side="right", fill="y", before=choices)
         elif pane.scrollbar is not None:
             pane.scrollbar.pack_forget()

@@ -1,7 +1,7 @@
 """Scoped ttk faces for draggable tabs. Notebook still owns input and text."""
 
 from tkinter import PhotoImage
-from tkinter.ttk import Notebook, Style
+from tkinter.ttk import Notebook, Scrollbar, Style
 
 _STYLE = "MagicTabs.TNotebook"
 _PADDING = (20, 4, 10, 5)
@@ -88,6 +88,35 @@ def _apply_style(notebook: Notebook, name: str, element: str, colors: dict[str, 
         style.configure(name + ".Tab", padding=_CLOSE_PADDING if closable else _PADDING, foreground=text)
         style.map(name + ".Tab", foreground=[("selected", colors.get("selected_text", "#ffffff")), ("!selected", text)])
     notebook.configure(style=name)
+
+
+def style_scrollbar(scroll: Scrollbar, colors: dict[str, str]) -> None:
+    """Scope colourable ttk elements to this palette, keeping native bindings."""
+    if not {"canvas", "grip", "text", "selected", "selected_text"} <= colors.keys():
+        scroll.configure(style="")
+        return
+    style = Style(scroll)
+    prefix = "Pyrolyze.Vertical.Scrollbar"
+    name = "Pyrolyze.Vertical.TScrollbar"
+    if prefix + ".thumb" not in style.element_names():
+        # The Vista theme ignores configured thumb and trough colours.
+        for part in ("trough", "uparrow", "downarrow", "thumb"):
+            style.element_create(prefix + "." + part, "from", "default", "Vertical.Scrollbar." + part)
+        style.layout(name, [(prefix + ".trough", {"sticky": "nswe", "children": [
+            (prefix + ".uparrow", {"side": "top", "sticky": "we"}),
+            (prefix + ".downarrow", {"side": "bottom", "sticky": "we"}),
+            (prefix + ".thumb", {"sticky": "nswe"}),
+        ]})])
+    track, thumb = colors["canvas"], colors["grip"]
+    hover, pressed, ink = colors["text"], colors["selected"], colors["selected_text"]
+    scoped = "Palette" + "-".join((track, thumb, hover, pressed, ink)) + "." + name
+    if not style.configure(scoped):
+        style.configure(scoped, troughcolor=track, background=thumb, arrowcolor=track,
+                        borderwidth=0, relief="flat", troughrelief="flat", arrowsize=13, width=13)
+        style.map(scoped, background=[("pressed", pressed), ("active", hover)],
+                  arrowcolor=[("pressed", ink)])
+    if scroll.cget("style") != scoped:
+        scroll.configure(style=scoped)
 
 
 def tab_widths(notebook: Notebook, pages: tuple[str, ...]) -> list[int]:

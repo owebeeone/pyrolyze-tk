@@ -18,6 +18,7 @@ from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
 from pyrolyze_tk.extensions._tab_docking import TkDocking
+from pyrolyze_tk.extensions._tab_strip import style_scrollbar
 from pyrolyze_tk.extensions.magic_tabs import FloatingTab, _Pane
 from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
 from pyrolyze_tk.motion import reduced_motion as reduced_motion
@@ -196,6 +197,7 @@ class Surface(PanelSurface):
         if self.kind == "bar":
             self.shell.backdrop.attach(w, WallpaperLayer(self.body))
         self.scroll = ttk.Scrollbar(w, command=self.body.yview)
+        self._scroll_palette = None
         self.style = ttk.Style(w)
         self.body.configure(yscrollcommand=self.scroll.set)
         self.body.bind("<MouseWheel>", self.wheel)
@@ -287,6 +289,9 @@ class Surface(PanelSurface):
                 self.float_header.place(x=0, y=0, relwidth=1, height=top)
         self.body.place_configure(y=top, height=-top)
         self.body.configure(bg=self.bg, yscrollincrement=25)
+        if self.kind != "bar" and self.t != self._scroll_palette:
+            style_scrollbar(self.scroll, self.t.tab_colors())
+            self._scroll_palette = self.t
         if self.kind == "bar":
             h = round(64 * self.a.zoom)
             self.widget.configure(width=self.shell.menu_width(), height=h)
