@@ -5,56 +5,90 @@ from tkinter.ttk import Notebook, Style
 
 _STYLE = "MagicTabs.TNotebook"
 _PADDING = (20, 4, 10, 5)
+_CLOSE_PADDING = (20, 4, 27, 5)
 
 
-def _face(notebook: Notebook, fill: str, *, selected=False, focus=False) -> PhotoImage:
+def _face(notebook: Notebook, fill: str, *, selected=False, focus=False, hover=False, colors=None) -> PhotoImage:
     # The centre stretches with the title. Keep the diagonal ends and grip fixed.
-    image = PhotoImage(master=notebook, width=28, height=28)
-    dot = "#adcdf0" if selected else "#607995"
+    width = 48 if getattr(notebook, "_magic_tabs_closable", False) else 28
+    image = PhotoImage(master=notebook, width=width, height=28)
+    colors = colors or {}
+    dot = colors.get("selected_grip", "#adcdf0") if selected else colors.get("grip", "#607995")
     for y in range(28):
         left = 6 - y // 5
-        right = 28 - y // 5
-        image.put("#2688f2" if selected and y >= 25 else fill, to=(left, y, right, y + 1))
+        right = width - y // 5
+        image.put(colors.get("underline", "#2688f2") if selected and y >= 25 else fill, to=(left, y, right, y + 1))
     for x in (10, 14):
         for y in (8, 12, 16):
             image.put(dot, to=(x, y, x + 2, y + 2))
+    if width == 48 and (selected or hover):
+        ink = colors.get("selected_text", "#ffffff") if selected else colors.get("text", "#1f3853")
+        for dx in range(-4, 5):
+            for y in (13 + dx, 13 - dx):
+                image.put(ink, to=(width - 17 + dx, y, width - 15 + dx, y + 1))
     if focus:
-        for edge in ((7, 2, 21, 3), (7, 22, 21, 23), (7, 2, 8, 23), (20, 2, 21, 23)):
-            image.put("#ffffff", to=edge)
+        for edge in ((7, 2, width - 7, 3), (7, 22, width - 7, 23), (7, 2, 8, 23), (width - 8, 2, width - 7, 23)):
+            image.put(colors.get("selected_text", "#ffffff"), to=edge)
     return image
 
 
 def style_strip(notebook: Notebook) -> None:
+    if getattr(notebook, "_magic_tabs_closable", False):
+        _apply_style(notebook, "Closable." + _STYLE, "ClosableMagicTabs.tab", {})
+    else:
+        _apply_style(notebook, _STYLE, "MagicTabs.tab", {})
+
+
+def set_strip_colors(notebook: Notebook, colors: dict[str, str]) -> None:
+    """Cache a separate set of ttk images per interpreter, theme and palette."""
+    root = notebook._root()
+    if not hasattr(root, "_magic_tabs_palettes"):
+        root._magic_tabs_palettes = {}
+    palettes = root._magic_tabs_palettes
+    if not hasattr(notebook, "_magic_tabs_base_style"):
+        notebook._magic_tabs_base_style = str(notebook.cget("style")) or _STYLE
+    key = notebook._magic_tabs_base_style, tuple(sorted(colors.items()))
+    token = palettes.setdefault(key, f"MagicTabsPalette{len(palettes)}")
+    notebook._magic_tabs_colors = dict(colors)
+    _apply_style(notebook, token + "." + notebook._magic_tabs_base_style, token + ".tab", colors)
+
+
+def _apply_style(notebook: Notebook, name: str, element: str, colors: dict[str, str]) -> None:
     style = Style(notebook)
     # A style belongs to its interpreter and theme, and can outlive every pane.
     root = notebook._root()
-    if "MagicTabs.tab" not in style.element_names():
+    if element not in style.element_names():
+        closable = getattr(notebook, "_magic_tabs_closable", False)
+        active = colors.get("selected", "#193b60")
         images = (
-            _face(notebook, "#dce5ef"), _face(notebook, "#bedbfa"),
-            _face(notebook, "#193b60", selected=True),
-            _face(notebook, "#193b60", selected=True, focus=True),
+            _face(notebook, colors.get("idle", "#dce5ef"), colors=colors),
+            _face(notebook, colors.get("hover", "#bedbfa"), hover=True, colors=colors),
+            _face(notebook, active, selected=True, colors=colors),
+            _face(notebook, active, selected=True, focus=True, colors=colors),
         )
         if not hasattr(root, "_magic_tabs_images"):
             root._magic_tabs_images = {}
-        root._magic_tabs_images[style.theme_use()] = images
+        root._magic_tabs_images[style.theme_use(), element] = images
         idle, hover, selected, focused = images
-        style.element_create("MagicTabs.tab", "image", idle, ("selected", "focus", focused),
-                             ("selected", selected), ("active", hover), border=(17, 14, 8, 13),
+        style.element_create(element, "image", idle, ("selected", "focus", focused),
+                             ("selected", selected), ("active", hover), border=(17, 14, 24 if closable else 8, 13),
                              padding=(0, 0, 0, 0), sticky="nswe")
-        style.layout(_STYLE + ".Tab", [
-            ("MagicTabs.tab", {"sticky": "nswe", "children": [
+        style.layout(name + ".Tab", [
+            (element, {"sticky": "nswe", "children": [
                 ("Notebook.padding", {"sticky": "nswe", "children": [
                     ("Notebook.label", {"sticky": "nswe"}),
                 ]}),
             ]}),
         ])
-        style.configure(_STYLE + ".Tab", padding=_PADDING, foreground="#1f3853")
-        style.map(_STYLE + ".Tab", foreground=[("selected", "#ffffff"), ("!selected", "#1f3853")])
-    notebook.configure(style=_STYLE)
+        text = colors.get("text", "#1f3853")
+        style.configure(name + ".Tab", padding=_CLOSE_PADDING if closable else _PADDING, foreground=text)
+        style.map(name + ".Tab", foreground=[("selected", colors.get("selected_text", "#ffffff")), ("!selected", text)])
+    notebook.configure(style=name)
 
 
 def tab_widths(notebook: Notebook, pages: tuple[str, ...]) -> list[int]:
     font = Style(notebook).lookup(_STYLE + ".Tab", "font") or "TkDefaultFont"
-    padding = _PADDING[0] + _PADDING[2]
+    insets = _CLOSE_PADDING if getattr(notebook, "_magic_tabs_closable", False) else _PADDING
+    padding = insets[0] + insets[2]
     return [int(notebook.tk.call("font", "measure", font, notebook.tab(page, "text"))) + padding
             for page in pages]

@@ -179,6 +179,7 @@ _CASES = {
     "motion": '''
 from pyrolyze.motion import MOTION_POLICY, LayoutMotion, MotionPolicy
 from pyrolyze_tk import motion
+from pyrolyze_tk.extensions._tab_strip import set_strip_colors
 from time import perf_counter, sleep
 motion.reduced_motion = lambda: False
 controls["configure"] = lambda s: s.provide(MOTION_POLICY, MotionPolicy(layout=LayoutMotion(duration_ms=620)))
@@ -192,13 +193,16 @@ a,b,c = (open_inspector(k) for k in ("a","b","c"))
 show()
 try:
     window.geometry("1200x450")
+    set_strip_colors(left, {"selected": "#aa5511", "idle": "#223344", "text": "#eeeeee"})
     wait(140)
     strip = motion.state(left).strip
     start = strip.display[c][0]
     assert isinstance(desk.move(c,region="left",before=a), Applied)
     wait(85)
     x,y,w,h = strip.display[c]
-    assert 0 < x < start and strip.canvas.winfo_ismapped()
+    assert strip.targets[c][0] < x < start and strip.canvas.winfo_ismapped()
+    fills = {strip.canvas.itemcget(i, "fill") for i in strip.canvas.find_all()}
+    assert {"#aa5511", "#223344", "#eeeeee"} <= fills
     assert left.index(f"@{x+w//2},10")==0
     assert ttk.Notebook.index(left,f"@{x+w//2},10") != 0
     strip.canvas.event_generate("<ButtonPress-1>", x=x+w//2, y=10)
@@ -213,9 +217,11 @@ try:
     assert x < strip.display[c][0] < start, (x, strip.display, start, strip.paused, strip.targets)
     wait(650)
     assert strip.display[c][0] == start and not strip.canvas.winfo_ismapped()
+    previous = strip.display[b][0]
     assert isinstance(desk.move(a,region="right"), Applied)
     wait(75)
-    assert 0 < strip.display[b][0] < w
+    # Aqua centres the group, so both ends of the animation can be offset.
+    assert strip.targets[b][0] < strip.display[b][0] < previous
     motion.reduced_motion = lambda: True
     wait(55)
     assert strip.display == strip.targets and not strip.moves
@@ -223,7 +229,8 @@ try:
     assert isinstance(desk.move(c,region="left",before=b), Applied)
     wait(55)
     target = left.winfo_rootx()+strip.display[b][0]+8, left.winfo_rooty()+10
-    right.event_generate("<ButtonPress-1>", x=8, y=10)
+    source = motion.state(right).strip.display[a]
+    right.event_generate("<ButtonPress-1>", x=source[0]+8, y=source[1]+10)
     for seq in ("<B1-Motion>", "<ButtonRelease-1>"):
         right.event_generate(seq, x=target[0]-right.winfo_rootx(), y=target[1]-right.winfo_rooty(),
                              rootx=target[0], rooty=target[1])
@@ -233,6 +240,7 @@ finally:
     root.close()
 ''',
     "crowded": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True)
 show()
 try:
     window.geometry("500x400")
@@ -309,6 +317,7 @@ finally:
     root.close()
 ''',
     "chooser-location": '''
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True)
 show()
 try:
     open_inspector("First")
@@ -455,6 +464,28 @@ try:
     flush()
     assert desk.snapshot.active == first and context(page(left)) == "first"
 
+    assert not any(str(v.cget("text")).startswith("Tabs") for v in descendants(window, ttk.Button))
+    editor = ttk.Entry(page(left))
+    editor.place(x=0, y=0)
+    editor.focus_force()
+    flush()
+    editor.event_generate("<Control-KeyPress-Tab>")
+    flush()
+    assert desk.snapshot.active == second and context(page(left)) == "second"
+    edit(page(left)).focus_force()
+    flush()
+    edit(page(left)).event_generate("<Control-Shift-KeyPress-Tab>")
+    flush()
+    assert desk.snapshot.active == first and context(page(left)) == "first"
+    editor.destroy()
+    window.focus_force()
+    flush()
+    window.event_generate("<Control-KeyPress-Tab>")
+    flush()
+    assert desk.snapshot.active == second
+    window.event_generate("<Control-Shift-KeyPress-Tab>")
+    flush()
+    assert desk.snapshot.active == first
     left.focus_force()
     flush()
     left.event_generate("<Control-KeyPress-Tab>")
@@ -567,7 +598,7 @@ finally:
     root.close()
 ''',
     "docking": '''
-desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, responsive=(
+desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True, responsive=(
     LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
     LayoutVariant("narrow", "single", "single"),
 ))
@@ -639,12 +670,19 @@ try:
     send("<B1-Motion>", slot)
     flush()
     surface = right.master.master
+    outside = window.winfo_rootx() + window.winfo_width() + 70, window.winfo_rooty() + 150
+    send("<B1-Motion>", outside)
+    flush()
+    badge, = (w for w in surface.winfo_children() if isinstance(w, tk.Toplevel) and w.winfo_viewable())
+    assert "Inspector" in badge.winfo_children()[0].cget("text")
+    assert abs(badge.winfo_rooty() + badge.winfo_height() // 2 - outside[1]) <= 32
+    assert min(abs(badge.winfo_rootx() + dx - outside[0]) for dx in (0, badge.winfo_width())) <= 16
     centre = (right.master.winfo_rootx() + right.master.winfo_width() // 2,
               right.master.winfo_rooty() + right.master.winfo_height() // 2)
     send("<B1-Motion>", centre)
     flush()
     guides = [w for w in surface.winfo_children() if isinstance(w, tk.Label) and w.winfo_viewable()]
-    assert len(guides) == 6 and any("Inspector" in w.cget("text") for w in guides)
+    assert len(guides) == 5
     assert any("Join" in w.cget("text") for w in guides)
     below = next(w for w in guides if "Below" in w.cget("text"))
     send("<B1-Motion>", (below.winfo_rootx() + 8, below.winfo_rooty() + 8))
@@ -655,6 +693,7 @@ try:
     send("<ButtonRelease-1>", slot)
     flush()
     assert all(not w.winfo_exists() or not w.winfo_viewable() for w in guides)
+    assert not badge.winfo_exists() or not badge.winfo_viewable()
     assert desk.snapshot is before
 
     send("<ButtonPress-1>", source)

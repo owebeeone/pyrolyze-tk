@@ -118,21 +118,30 @@ class Strip:
         for key, move in self.moves.items():
             self.display[key] = move.sample(self.owner.recipe, elapsed)
         cv = self.canvas
+        colors = getattr(self.book, "_magic_tabs_colors", {})
+        if "canvas" in colors:
+            cv.configure(background=colors["canvas"])
         cv.delete("all")
         for page in self.paint_order():
             x,y,w,h = self.display[self.pages[page]]
             selected = page == self.book.select()
-            cv.create_polygon(x+6,y,x+w,y,x+w-6,y+h,x,y+h,fill="#193b60" if selected else "#dce5ef")
+            fill = colors.get("selected", "#193b60") if selected else colors.get("idle", "#dce5ef")
+            cv.create_polygon(x+6,y,x+w,y,x+w-6,y+h,x,y+h,fill=fill)
             if selected:
-                cv.create_rectangle(x+1,y+h-3,x+w-6,y+h,fill="#2688f2",outline="")
+                cv.create_rectangle(x+1,y+h-3,x+w-6,y+h,fill=colors.get("underline", "#2688f2"),outline="")
                 if self.book.focus_get() == self.book:
-                    cv.create_rectangle(x+7,y+2,x+w-8,y+h-5,outline="white")
+                    cv.create_rectangle(x+7,y+2,x+w-8,y+h-5,outline=colors.get("selected_text", "white"))
+            if getattr(self.book, "_magic_tabs_closable", False) and selected:
+                ink = colors.get("selected_text", "white")
+                for dy in (-4, 4):
+                    cv.create_line(x+w-20, y+h//2-dy, x+w-12, y+h//2+dy, fill=ink)
+            grip = colors.get("selected_grip", "#adcdf0") if selected else colors.get("grip", "#607995")
             for dx in (10,14):
                 for dy in (-4,0,4):
                     cy = y+h//2+dy
-                    cv.create_rectangle(x+dx,cy,x+dx+2,cy+2,fill="#adcdf0" if selected else "#607995",outline="")
+                    cv.create_rectangle(x+dx,cy,x+dx+2,cy+2,fill=grip,outline="")
             cv.create_text(x+20,y+h//2,anchor="w",text=self.book.tab(page,"text"),
-                           fill="white" if selected else "#1f3853",font="TkDefaultFont")
+                           fill=colors.get("selected_text", "white") if selected else colors.get("text", "#1f3853"),font="TkDefaultFont")
 
     def index(self, x: int, y: int) -> int:
         for page in reversed(self.paint_order()):

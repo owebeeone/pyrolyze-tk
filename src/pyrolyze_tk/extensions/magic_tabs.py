@@ -37,6 +37,7 @@ class _NotebookSelection:
         self._pages: dict[str, TabId] = {}
         self._wanted: TabId | None = None
         self._projection_job: str | None = None
+        self._key_bindings: dict[str, str] = {}
         self._wheel_bindings: dict[str, str] = {}
         self._scroll_total = 0
         self._scroll_time = 0.0
@@ -53,11 +54,16 @@ class _NotebookSelection:
         self._docking.attach(self._region_id, notebook, self._pages)
         notebook.bind("<Key-Left>", partial(self._on_cycle, -1), add=True)
         notebook.bind("<Key-Right>", partial(self._on_cycle, 1), add=True)
-        notebook.bind("<Control-Key-Tab>", partial(self._on_cycle, 1), add=True)
-        notebook.bind("<Control-Shift-Key-Tab>", partial(self._on_cycle, -1), add=True)
+        # Bind to the containing window so children of a page participate too.
+        # The nearest notebook owns the event, never a sibling or outer pane.
+        window = notebook.winfo_toplevel()
+        keys = {"<Control-Key-Tab>": 1, "<Control-Shift-Key-Tab>": -1}
         if notebook.tk.call("tk", "windowingsystem") == "x11":
-            # X11 reports Shift+Tab as its own keysym, which other platforms reject.
-            notebook.bind("<Control-Key-ISO_Left_Tab>", partial(self._on_cycle, -1), add=True)
+            keys["<Control-Key-ISO_Left_Tab>"] = -1
+        for sequence, step in keys.items():
+            # Notebook class bindings run before the toplevel tag.
+            notebook.bind(sequence, partial(self._on_cycle, step), add=True)
+            self._key_bindings[sequence] = window.bind(sequence, partial(self._shortcut, step), add=True)
         self._bind_wheel(notebook)
         self.project(self._wanted)
 
@@ -65,8 +71,24 @@ class _NotebookSelection:
         if self._notebook is notebook:
             self._cancel_projection()
             self._unbind_wheel(notebook)
+            for sequence, token in self._key_bindings.items():
+                notebook.winfo_toplevel().unbind(sequence, token)
+            self._key_bindings.clear()
             self._docking.detach(self._region_id, notebook)
             self._notebook = None
+
+    def _shortcut(self, step: int, event: Event) -> Literal["break"] | None:
+        target = event.widget
+        while target is not None and not isinstance(target, Notebook):
+            target = getattr(target, "master", None)
+        if target is None and self._workbench.tab_cycle_region() == self._region_id:
+            target = self._notebook
+        if target is None or target is not self._notebook or len(target.tabs()) < 2:
+            return None
+        result = self._on_cycle(step, event)
+        if result:
+            target.focus_set()
+        return result
 
     def _bind_wheel(self, notebook: Notebook) -> None:
         # Handle scrolling before the class binding. Some Tk builds have none,
@@ -178,7 +200,7 @@ def _Pane(workbench: Workbench, region: Region, docking: TkDocking) -> None:
             with Tk.CNotebook(on_mount=selection.mount, on_unmount=selection.unmount):
                 for tab in keyed(region.tabs, key=lambda tab: tab.id):
                     with mount(Tk.mounts.tab(text=tab.title)):
-                        with Tk.CTtkFrame(on_mount=partial(selection.attach_page, tab.id),
+                        with Tk.CTtkFrame(motion=Motion.OFF, on_mount=partial(selection.attach_page, tab.id),
                                           on_unmount=selection.detach_page):
                             advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)
 
@@ -205,9 +227,9 @@ def FloatingTab(workbench: Workbench, host: Floating) -> None:
     """Render one floating host alongside the app's FloatingOutlet registration.
 
     Key the outlet loop by the Floating object. The content still uses the
-    logical tab ID, and only the current host can request re-docking.
+    logical tab ID, and only the current host can request close or re-docking.
     """
     tab = host.tab
     with Window(tab.title, on_close_requested=partial(_request_close, workbench, host)):
-        with Tk.CTtkFrame(on_mount=partial(_hold_content, workbench, tab.id)):
+        with Tk.CTtkFrame(motion=Motion.OFF, on_mount=partial(_hold_content, workbench, tab.id)):
             advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)

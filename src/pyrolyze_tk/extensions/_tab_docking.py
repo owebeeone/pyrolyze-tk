@@ -2,14 +2,14 @@
 
 from dataclasses import dataclass, field, replace
 from functools import partial
-from tkinter import Event, Frame, Label, Listbox, TclError, Toplevel
+from tkinter import Event, Frame, Label, Listbox, Menu, TclError, Toplevel
 from tkinter.ttk import Button, Notebook, Scrollbar
 
-from pyrolyze.magic_tabs import Arrangement, PaneBounds, Rejected, TabId, Workbench, tab_choice_labels
+from pyrolyze.magic_tabs import Arrangement, Floating, PaneBounds, Rejected, TabId, Workbench, tab_choice_labels
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit, contains, cue_strokes
 
-from ._tab_strip import style_strip, tab_widths
+from ._tab_strip import set_strip_colors, style_strip, tab_widths
 from ._tab_motion import Strip
 from pyrolyze_tk import motion
 
@@ -42,18 +42,23 @@ def _index(notebook: Notebook, x: int, y: int) -> int | None:
 class _Pane:
     notebook: Notebook
     pages: dict[str, TabId]
+    bindings: dict[str, str] = field(default_factory=dict)
+    strip: Strip | None = None
+
+
+@dataclass(slots=True, kw_only=True)
+class _ChooserPane(_Pane):
     button: Button
     popup: Frame
     choices: Listbox
     scrollbar: Scrollbar | None = None
     choice_ids: tuple[TabId, ...] = ()
-    bindings: dict[str, str] = field(default_factory=dict)
-    strip: Strip | None = None
 
 
 class TkDocking:
     def __init__(self, workbench: Workbench) -> None:
         self.workbench = workbench
+        self._tab_colors: dict[str, str] | None = None
         self._splitters = Splitters(workbench)
         self._handles: list[Frame] = []
         self._root: Frame | None = None
@@ -62,24 +67,49 @@ class TkDocking:
         self._configure_binding: str | None = None
         self._map_binding: str | None = None
         self._outside_binding: str | None = None
-        self._press: tuple[DockDrag, Notebook, tuple[int, int]] | None = None
+        self._menubar: Menu | None = None
+        self._close_binding: str | None = None
+        self._close_key = "<Control-KeyPress-w>"
+        self._closing = False
+        self._press: tuple[DockDrag, Notebook | Label, tuple[int, int]] | None = None
         self._dragging = False
         self._pending: DropCue | None = None
         self._painted: DropCue | None = None
         self._markers: list[Frame] = []
         self._guides: list[Label] = []
+        self._badge: Toplevel | None = None
         self._hovered: PaneHit | None = None
         self._exposed: set[Frame] = set()
 
+    def set_tab_colors(self, colors: dict[str, str]) -> None:
+        """Apply a palette to current and future tab strips on this workbench."""
+        self._tab_colors = dict(colors)
+        for pane in self._panes.values():
+            set_strip_colors(pane.notebook, self._tab_colors)
+
     def mount(self, root: Frame) -> None:
         self._root = root
+        if self.workbench.closable_tabs:
+            window = root.winfo_toplevel()
+            if root.tk.call("tk", "windowingsystem") == "aqua":
+                self._close_key = "<Command-KeyPress-w>"
+                # Aqua's default File menu handles Cmd-W as Close Window
+                # before Tk can dispatch a key. Respect an app-owned menu.
+                if not window.cget("menu"):
+                    self._menubar = Menu(window, tearoff=False)
+                    file_menu = Menu(self._menubar, tearoff=False)
+                    file_menu.add_command(label="Close Tab", accelerator="Command-w", command=self._close_selected)
+                    self._menubar.add_cascade(label="File", menu=file_menu)
+                    window.configure(menu=self._menubar)
+            self._close_binding = window.bind(self._close_key, self._close_selected, add=True)
         root.configure(width=320, height=160)
         root.pack_propagate(False)
         self._configure_binding = root.bind("<Configure>", self._schedule, add=True)
         # Configure can precede mapping on Windows. Measure the first visible
         # strip even when the host already has its final size.
         self._map_binding = root.bind("<Map>", self._schedule, add=True)
-        self._outside_binding = root.winfo_toplevel().bind("<ButtonPress-1>", self._outside_press, add=True)
+        if self.workbench.show_tab_chooser:
+            self._outside_binding = root.winfo_toplevel().bind("<ButtonPress-1>", self._outside_press, add=True)
         self._schedule()
 
     def unmount(self, root: Frame) -> None:
@@ -93,6 +123,15 @@ class TkDocking:
             if self._map_binding is not None:
                 root.unbind("<Map>", self._map_binding)
                 self._map_binding = None
+            if self._menubar is not None:
+                window = root.winfo_toplevel()
+                if str(window.cget("menu")) == str(self._menubar):
+                    window.configure(menu="")
+                self._menubar.destroy()
+                self._menubar = None
+            if self._close_binding is not None:
+                root.winfo_toplevel().unbind(self._close_key, self._close_binding)
+                self._close_binding = None
             if self._outside_binding is not None:
                 root.winfo_toplevel().unbind("<ButtonPress-1>", self._outside_binding)
                 self._outside_binding = None
@@ -101,18 +140,19 @@ class TkDocking:
             self._handles.clear()
             self._root = None
 
+    def _style_strip(self, notebook: Notebook) -> None:
+        style_strip(notebook)
+
     def attach(self, region: str, notebook: Notebook, pages: dict[str, TabId]) -> None:
         if region in self._panes:
             self.cancel()
-        style_strip(notebook)
-        button = Button(notebook.master, text="Tabs ▾", command=partial(self._open_chooser, region))
-        # A sibling of the panes can cover a narrow split without depending on
-        # window-manager placement or activation of a second native window.
-        popup = Frame(notebook.master.master, class_="MagicTabsChooser")
-        choices = Listbox(popup, exportselection=False, activestyle="dotbox", takefocus=True)
-        choices.pack(fill="both", expand=True)
-        pane = _Pane(notebook, pages, button, popup, choices)
+        notebook._magic_tabs_closable = self.workbench.closable_tabs
+        self._style_strip(notebook)
+        pane = (self._chooser_pane(region, notebook, pages) if self.workbench.show_tab_chooser
+                else _Pane(notebook, pages))
         self._panes[region] = pane
+        if self._tab_colors is not None:
+            set_strip_colors(pane.notebook, self._tab_colors)
         owner = motion.state(notebook)
         if owner:
             pane.strip = Strip(owner, pages, lambda: self._measure(region, pane, _bounds(notebook.master)))
@@ -123,6 +163,15 @@ class TkDocking:
             ("<Unmap>", self._cancel_event), ("<FocusOut>", self._cancel_event),
         ):
             pane.bindings[sequence] = notebook.bind(sequence, callback, add=True)
+        self._schedule()
+
+    def _chooser_pane(self, region: str, notebook: Notebook, pages: dict[str, TabId]) -> _ChooserPane:
+        button = Button(notebook.master, text="Tabs ▾", command=partial(self._open_chooser, region))
+        # A sibling of the panes can cover a narrow split without depending on
+        # window-manager placement or activation of a second native window.
+        popup = Frame(notebook.master.master, class_="MagicTabsChooser")
+        choices = Listbox(popup, exportselection=False, activestyle="dotbox", takefocus=True)
+        choices.pack(fill="both", expand=True)
         button.bind("<ButtonPress-1>", partial(self._toggle_press, region), add=True)
         choices.bind("<Map>", self._focus_choices, add=True)
         choices.bind("<<ListboxSelect>>", partial(self._peek, region), add=True)
@@ -132,7 +181,7 @@ class TkDocking:
         choices.bind("<ButtonRelease-1>", partial(self._choose, region), add=True)
         choices.bind("<Escape>", partial(self._dismiss, region, focus_trigger=True), add=True)
         choices.bind("<FocusOut>", partial(self._dismiss, region), add=True)
-        self._schedule()
+        return _ChooserPane(notebook, pages, button=button, popup=popup, choices=choices)
 
     @staticmethod
     def _tab_cursor(event: Event) -> None:
@@ -149,15 +198,16 @@ class TkDocking:
                 notebook.unbind(sequence, binding)
             if pane.strip:
                 pane.strip.close()
-            pane.popup.destroy()
-            pane.button.destroy()
+            if isinstance(pane, _ChooserPane):
+                pane.popup.destroy()
+                pane.button.destroy()
             del self._panes[region]
 
     def project(self, arrangement: Arrangement) -> None:
         if self._press is not None and self._press[0].arrangement is not arrangement:
             self.cancel()
         for region, pane in self._panes.items():
-            if pane.popup.winfo_ismapped():
+            if isinstance(pane, _ChooserPane) and pane.popup.winfo_ismapped():
                 self._dismiss(region)
         self._schedule()
 
@@ -165,7 +215,7 @@ class TkDocking:
         if event is not None:
             self.cancel()
             for region, pane in self._panes.items():
-                if pane.popup.winfo_ismapped():
+                if isinstance(pane, _ChooserPane) and pane.popup.winfo_ismapped():
                     self._dismiss(region)
         if self._root is not None and self._layout_job is None:
             self._layout_job = self._root.after_idle(self._layout)
@@ -186,9 +236,9 @@ class TkDocking:
                 continue
             x, y, w, h = bounds[region.id]
             pane.notebook.master.place(x=x, y=y, width=w, height=h)
-            top = pane.button.winfo_reqheight() if len(region.tabs) > 1 else 0
+            top = pane.button.winfo_reqheight() if isinstance(pane, _ChooserPane) and len(region.tabs) > 1 else 0
             crowded = region.selected is not None and self._fit_tabs(pane, region.selected, w)
-            if top:
+            if isinstance(pane, _ChooserPane) and top:
                 label = f"Tabs ({len(region.tabs)})"
                 if crowded and w >= 150:
                     selected = next(text for tab, text in zip(region.tabs, tab_choice_labels(region.tabs), strict=True)
@@ -196,7 +246,7 @@ class TkDocking:
                     label += "  ·  " + self._shorten(pane.button, selected, w - 116)
                 pane.button.configure(text=label + " ▾")
                 pane.button.place(relx=1, anchor="ne", width=min(w, pane.button.winfo_reqwidth()))
-            else:
+            elif isinstance(pane, _ChooserPane):
                 pane.button.place_forget()
             pane.notebook.place(x=0, y=top, relwidth=1, relheight=1, height=-top)
             if pane.strip:
@@ -297,6 +347,35 @@ class TkDocking:
             self._splitters.cancel()
             self._schedule()
 
+    def _close_selected(self, event: Event | None = None) -> str | None:
+        if self._root is None:
+            return None
+        target = event.widget if event is not None else self._root.focus_get()
+        while target is not None and not isinstance(target, Notebook):
+            target = getattr(target, "master", None)
+        region = next((name for name, pane in self._panes.items() if pane.notebook is target), None)
+        if target is not None and region is None:
+            return None
+        self.cancel()
+        self.workbench.close_selected(region)
+        return "break"
+
+    @staticmethod
+    def _on_close(pane: _Pane, tab_id: TabId, event: Event) -> bool:
+        if pane.strip and pane.strip.moves:
+            bounds = pane.strip.display.get(tab_id)
+            if bounds is None:
+                return False
+            x, y, w, h = bounds
+            return abs(event.x - x - w + 16) <= 8 and abs(event.y - y - h / 2) <= 8
+        # Probe the actual ttk slots, including any theme-specific insets.
+        book = pane.notebook
+        index = _native_index(book, event.x, event.y)
+        return (index is not None and pane.pages.get(book.tabs()[index]) == tab_id
+                and _native_index(book, event.x + 7, event.y) == index
+                and _native_index(book, event.x + 24, event.y) != index
+                and 5 <= event.y <= 22)
+
     def _begin(self, region: str, event: Event) -> str | None:
         self.cancel()
         pane = self._panes[region]
@@ -309,37 +388,85 @@ class TkDocking:
         if tab_id is None or notebook.tab(page, "state") != "normal":
             return "break"
         notebook.focus_set()
+        self._closing = self.workbench.closable_tabs and self._on_close(pane, tab_id, event)
         for item in self._panes.values():
             if item.strip:
                 item.strip.pause(True)
         self._press = (DockDrag(self.workbench, region, tab_id), notebook, (event.x_root, event.y_root))
         return "break"
 
+    def bind_floating(self, header: Label, host: Floating) -> None:
+        def begin(event: Event) -> str:
+            self.cancel()
+            if host in self.workbench.presentation.floating:
+                header.focus_set()
+                for pane in self._panes.values():
+                    if pane.strip:
+                        pane.strip.pause(True)
+                drag = DockDrag(self.workbench, host, host.tab.id)
+                self._press = drag, header, (event.x_root, event.y_root)
+            return "break"
+
+        if self.workbench.closable_tabs:
+            def close_window(_event: Event) -> str:
+                self.cancel()
+                self.workbench.request_window_close(host)
+                return "break"
+
+            header.winfo_toplevel().bind(self._close_key, close_window, add=True)
+        header.bind("<ButtonPress-1>", begin)
+        header.bind("<B1-Motion>", self._motion)
+        header.bind("<ButtonRelease-1>", self._release)
+        header.bind("<Escape>", self._escape)
+        header.bind("<Unmap>", self._cancel_event)
+        header.bind("<FocusOut>", self._cancel_event)
+
     def _motion(self, event: Event) -> str | None:
         if self._press is None:
             return None
+        if self._closing:
+            return "break"
         drag, _, start = self._press
         point = event.x_root, event.y_root
         if self._dragging or abs(point[0] - start[0]) + abs(point[1] - start[1]) >= 6:
             self._dragging = True
+            self._clear_pointer(point)
             cue = self._resolve(drag, point)
             self._show(cue)
             if self._root is not None:
-                self._show_guides(drag.feedback(self._hovered, point, _bounds(self._root), cue))
+                root = self._root
+                viewport = (root.winfo_vrootx(), root.winfo_vrooty(),
+                            root.winfo_vrootwidth(), root.winfo_vrootheight())
+                if not contains(viewport, point):
+                    # Aqua may only report the primary display. Keep signed
+                    # coordinates on other displays rather than snapping back.
+                    viewport = point[0] - 512, point[1] - 512, 1024, 1024
+                self._show_guides(drag.feedback(self._hovered, point, viewport, cue))
         return "break"
 
     def _release(self, event: Event) -> str | None:
         if self._press is None:
             return None
         drag, notebook, _ = self._press
+        if self._closing and isinstance(drag.source, str):
+            pane = self._panes.get(drag.source)
+            matched = (pane is not None and pane.notebook is notebook and drag.arrangement is self.workbench.presentation
+                       and self._on_close(pane, drag.tab_id, event))
+            self.cancel()
+            if matched:
+                self.workbench.close(drag.tab_id)
+            return "break"
         if self._dragging:
             painted = self._painted
+            self._clear_pointer((event.x_root, event.y_root))
             current = self._resolve(drag, (event.x_root, event.y_root))
             eligible = painted is not None and self._strokes_exposed(painted)
             self.cancel()
             drag.release(painted if eligible else None, current)
         else:
             self.cancel()
+            if not isinstance(notebook, Notebook) or not isinstance(drag.source, str):
+                return "break"
             index = _index(notebook, event.x, event.y)
             if index is not None:
                 page = notebook.tabs()[index]
@@ -364,6 +491,7 @@ class TkDocking:
                     pane.strip.pause(False)
         self._splitters.cancel()
         self._press = None
+        self._closing = False
         self._dragging = False
         self._show(None)
         self._show_guides(None)
@@ -487,24 +615,43 @@ class TkDocking:
         strip = (x_root, y_root + first_y, width, last_y - first_y)
         return PaneHit(region, bounds, tabs, strip, len(tabs) > 1 and tabs[0].bounds[0] > tabs[-1].bounds[0], attached)
 
+    def _clear_pointer(self, point: tuple[int, int]) -> None:
+        # A fast move can land on the previous label before Tk has moved it.
+        if self._badge is not None and contains(_bounds(self._badge), point):
+            self._badge.withdraw()
+
     def _show_guides(self, feedback: DragFeedback | None) -> None:
         root = self._root
-        labels = (*feedback.zones, feedback.badge) if feedback else ()
+        labels = feedback.zones if feedback else ()
         while len(self._guides) > len(labels):
             self._guides.pop().destroy()
         if root is None or feedback is None:
+            if self._badge is not None:
+                self._badge.destroy()
+                self._badge = None
             return
+        if self._badge is None:
+            badge = self._badge = Toplevel(root, takefocus=False, borderwidth=0)
+            badge.withdraw()
+            badge.overrideredirect(True)
+            badge.attributes("-topmost", True)
+            Label(badge, text=feedback.badge.text, font=("TkDefaultFont", -12, "bold"),
+                  foreground="white", background="#142943", highlightthickness=1,
+                  highlightbackground="white", takefocus=False).pack(fill="both", expand=True)
+        x, y, width, height = feedback.badge.bounds
+        self._badge.geometry(f"{width}x{height}+{x}+{y}")
+        if not self._badge.winfo_ismapped():
+            self._badge.deiconify()
         for index, label in enumerate(labels):
             if index == len(self._guides):
                 self._guides.append(Label(root, takefocus=False, borderwidth=0, padx=0, pady=0,
                                           font=("TkDefaultFont", -12, "bold")))
             widget = self._guides[index]
-            badge = label is feedback.badge
             active = label is feedback.active
             widget.configure(text=label.text, highlightthickness=2 if active else 1,
-                             highlightbackground="#ffffff" if badge or active else "#2471c9",
-                             background="#142943" if badge else "#075fc6" if active else "#eef6ff",
-                             foreground="#ffffff" if badge or active else "#123d73")
+                             highlightbackground="#ffffff" if active else "#2471c9",
+                             background="#075fc6" if active else "#eef6ff",
+                             foreground="#ffffff" if active else "#123d73")
             x, y, width, height = label.bounds
             widget.place(x=x - root.winfo_rootx(), y=y - root.winfo_rooty(), width=width, height=height)
             if self._markers and self._painted is None:
@@ -575,19 +722,22 @@ class TkDocking:
     def _toggle_press(self, region: str, _event: Event) -> str | None:
         # The native button takes focus on press, which would dismiss the list
         # before its release command could tell that it was already open.
-        if self._panes[region].popup.winfo_ismapped():
+        pane = self._panes[region]
+        if isinstance(pane, _ChooserPane) and pane.popup.winfo_ismapped():
             return self._dismiss(region, focus_trigger=True)
         return None
 
     def _outside_press(self, event: Event) -> None:
         for region, pane in self._panes.items():
-            if pane.popup.winfo_ismapped() and event.widget not in (
+            if isinstance(pane, _ChooserPane) and pane.popup.winfo_ismapped() and event.widget not in (
                 pane.button, pane.popup, pane.choices, pane.scrollbar,
             ):
                 self._dismiss(region)
 
     def _open_chooser(self, region: str) -> None:
         pane = self._panes[region]
+        if not isinstance(pane, _ChooserPane):
+            return
         root = self._root
         state = next((item for item in self.workbench.presentation.regions if item.id == region), None)
         if root is None or state is None or not state.tabs:
@@ -624,6 +774,8 @@ class TkDocking:
 
     def _hover(self, region: str, event: Event) -> None:
         pane = self._panes[region]
+        if not isinstance(pane, _ChooserPane):
+            return
         choices = pane.choices
         index = choices.nearest(event.y)
         choices.selection_clear(0, "end")
@@ -633,14 +785,14 @@ class TkDocking:
 
     def _peek(self, region: str, _event: Event) -> None:
         pane = self._panes.get(region)
-        if pane is not None and pane.popup.winfo_ismapped():
+        if isinstance(pane, _ChooserPane) and pane.popup.winfo_ismapped():
             selected = pane.choices.curselection()
             if selected and selected[0] < len(pane.choice_ids):
                 self._show_page(pane, pane.choice_ids[selected[0]])
 
     def _choose(self, region: str, _event: Event) -> str:
         pane = self._panes.get(region)
-        if pane is not None:
+        if isinstance(pane, _ChooserPane):
             selected = pane.choices.curselection()
             if selected and selected[0] < len(pane.choice_ids) and self._select(region, pane.choice_ids[selected[0]]):
                 self._dismiss(region)
@@ -650,7 +802,7 @@ class TkDocking:
 
     def _dismiss(self, region: str, _event: Event | None = None, *, focus_trigger: bool = False) -> str:
         pane = self._panes.get(region)
-        if pane is not None:
+        if isinstance(pane, _ChooserPane):
             pane.popup.place_forget()
             self._restore_selection(region)
             if focus_trigger:
