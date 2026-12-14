@@ -80,6 +80,10 @@ def _apply_style(notebook: Notebook, name: str, element: str, colors: dict[str, 
                 ]}),
             ]}),
         ])
+        # ttk paints the gaps and unused strip with the notebook's own
+        # background when the temporary animation canvas is hidden.
+        if "canvas" in colors:
+            style.configure(name, background=colors["canvas"])
         text = colors.get("text", "#1f3853")
         style.configure(name + ".Tab", padding=_CLOSE_PADDING if closable else _PADDING, foreground=text)
         style.map(name + ".Tab", foreground=[("selected", colors.get("selected_text", "#ffffff")), ("!selected", text)])

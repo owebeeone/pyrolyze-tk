@@ -168,13 +168,19 @@ def surface(board, state):
                     )
 
 
-def _window_scheme(window, scheme):
+def _window_scheme(window, palette):
+    if window.tk.call("tk", "windowingsystem") == "win32":
+        from pyrolyze._windows_caption import apply_caption
+
+        apply_caption(window.winfo_id(), dark=palette.scheme == "dark",
+                      canvas=palette.canvas, text=palette.text)
+        return
     # Aqua draws the notebook, title bar and scrollbars using the window appearance.
     command = "tk::unsupported::MacWindowStyle"
     if window.tk.call("tk", "windowingsystem") != "aqua":
         return
     try:
-        mode = "darkaqua" if scheme == "dark" else "aqua"
+        mode = "darkaqua" if palette.scheme == "dark" else "aqua"
         if window.tk.call(command, "appearance", window) != mode:
             window.tk.call(command, "appearance", window, mode)
     except tk.TclError:
@@ -264,7 +270,8 @@ class Surface(PanelSurface):
         return self.widget.winfo_width() - 18
 
     def begin(self, width):
-        _window_scheme(self.window(), self.t.scheme)
+        if self.kind == "bar" or self.floating is not None:
+            _window_scheme(self.window(), self.t)
         top = self.header_height
         if self.float_header is not None:
             self.float_header.configure(
