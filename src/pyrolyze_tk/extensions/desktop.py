@@ -1,6 +1,8 @@
 # fmt: off
 #@pyrolyze
 # fmt: on
+from dataclasses import dataclass
+from functools import partial
 import tkinter as tk
 from tkinter import ttk
 
@@ -19,7 +21,7 @@ from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
 from pyrolyze_tk.extensions._tab_docking import TkDocking
 from pyrolyze_tk.extensions._tab_strip import style_scrollbar
-from pyrolyze_tk.extensions.magic_tabs import FloatingTab, _Pane
+from pyrolyze_tk.extensions.magic_tabs import _hold_content, _Pane
 from pyrolyze_tk.generated_library import TkinterUiLibrary as Tk
 from pyrolyze_tk.motion import reduced_motion as reduced_motion
 from pyrolyze_tk.native_host import mount_root as mount_root
@@ -129,6 +131,17 @@ def DockedTabs(board, state):
 
 
 @pyrolyze
+def _FloatingPage(board, child):
+    with Window(child.tab.title, on_close_requested=partial(board.request_window_close, child)):
+        with Tk.CFrame(motion=Motion.OFF):
+            with mount(Tk.mounts.pack(fill="x")):
+                Tk.CFrame(on_mount=partial(board.host.attach_caption, child), on_unmount=board.host.detach_caption)
+            with mount(Tk.mounts.pack(fill="both", expand=True)):
+                with Tk.CTtkFrame(motion=Motion.OFF, on_mount=partial(_hold_content, board, child.tab.id)):
+                    advertise_mount(child.tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)
+
+
+@pyrolyze
 def surface(board, state):
     host = board.host
     with Window(
@@ -161,7 +174,7 @@ def surface(board, state):
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):
-                with FloatingTab(board, child):
+                with _FloatingPage(board, child):
                     advertise_mount(
                         child.tab.mount_name,
                         target=mount_key(child.tab.mount_name),
@@ -272,40 +285,7 @@ def _caption_grip(window):
     return _CaptionGrip(window, metrics)
 
 
-class Surface(PanelSurface):
-    def __init__(self, w, m):
-        super().__init__(w, m)
-        self.caption = None
-        self.body = tk.Canvas(w, highlightthickness=0)
-        self.body.place(relwidth=1, relheight=1)
-        if self.kind == "bar":
-            self.shell.backdrop.attach(w, WallpaperLayer(self.body))
-        self.scroll = ttk.Scrollbar(w, command=self.body.yview)
-        self._scroll_palette = None
-        self.style = ttk.Style(w)
-        self.body.configure(yscrollcommand=self.scroll.set)
-        self.body.bind("<MouseWheel>", self.wheel)
-        if self.kind == "rail":
-            handle = self.handle = tk.Frame(
-                w, cursor="sb_h_double_arrow", takefocus=True, highlightthickness=1
-            )
-            handle.bind("<ButtonPress-1>", self.start)
-            handle.bind(
-                "<B1-Motion>", lambda e: self.shell.resize(e.x_root - self.delta)
-            )
-            for key, delta in (("Left", -10), ("Right", 10)):
-                handle.bind(
-                    "<" + key + ">",
-                    lambda e, i=delta: self.shell.resize(self.shell.sidebar_width + i),
-                )
-
-    def start(self, e):
-        self.delta = e.x_root - self.shell.sidebar_width
-
-    def wheel(self, e):
-        if self.kind != "bar":
-            self.body.yview_scroll(-1 if e.delta > 0 else 1, "units")
-
+class _Header:
     def window(self):
         return self.widget.winfo_toplevel()
 
@@ -357,15 +337,7 @@ class Surface(PanelSurface):
         w.geometry(f"640x480+{x - 320}+{y - 12}")
         w.lift()
 
-    def viewport_height(self):
-        return self.widget.winfo_height()
-
-    def width(self):
-        return self.widget.winfo_width() - 18
-
-    def begin(self, width):
-        if self.kind == "bar" or self.floating is not None:
-            _window_scheme(self.window(), self.t)
+    def layout_header(self):
         top = self.header_height
         if self.float_header is not None:
             self.float_header.configure(
@@ -384,6 +356,72 @@ class Surface(PanelSurface):
                 )
             else:
                 self.float_header.place(x=0, y=0, relwidth=1, height=top)
+        return top
+
+
+@dataclass
+class Caption(_Header):
+    widget: object
+    shell: object
+    floating: object
+    float_header: object = None
+    last: object = None
+
+    def width(self):
+        return self.window().winfo_width()
+
+    def arrange(self):
+        _window_scheme(self.window(), self.t)
+        top = self.layout_header()
+        self.widget.configure(height=max(1, top), bg=self.t.canvas)
+        if not top:
+            self.widget.pack_forget()
+
+
+class Surface(_Header, PanelSurface):
+    def __init__(self, w, m):
+        super().__init__(w, m)
+        self.caption = None
+        self.body = tk.Canvas(w, highlightthickness=0)
+        self.body.place(relwidth=1, relheight=1)
+        if self.kind == "bar":
+            self.shell.backdrop.attach(w, WallpaperLayer(self.body))
+        self.scroll = ttk.Scrollbar(w, command=self.body.yview)
+        self._scroll_palette = None
+        self.style = ttk.Style(w)
+        self.body.configure(yscrollcommand=self.scroll.set)
+        self.body.bind("<MouseWheel>", self.wheel)
+        if self.kind == "rail":
+            handle = self.handle = tk.Frame(
+                w, cursor="sb_h_double_arrow", takefocus=True, highlightthickness=1
+            )
+            handle.bind("<ButtonPress-1>", self.start)
+            handle.bind(
+                "<B1-Motion>", lambda e: self.shell.resize(e.x_root - self.delta)
+            )
+            for key, delta in (("Left", -10), ("Right", 10)):
+                handle.bind(
+                    "<" + key + ">",
+                    lambda e, i=delta: self.shell.resize(self.shell.sidebar_width + i),
+                )
+
+    def start(self, e):
+        self.delta = e.x_root - self.shell.sidebar_width
+
+    def wheel(self, e):
+        if self.kind != "bar":
+            self.body.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+    def viewport_height(self):
+        return self.widget.winfo_height()
+
+    def width(self):
+        return self.widget.winfo_width() - 18
+
+    def begin(self, width):
+        if self.kind == "bar" or self.floating is not None:
+            _window_scheme(self.window(), self.t)
+        top = self.layout_header()
         self.body.place_configure(y=top, height=-top)
         self.body.configure(bg=self.bg, yscrollincrement=25)
         if self.kind != "bar" and self.t != self._scroll_palette:
@@ -631,6 +669,20 @@ def run(root, host, seconds):
         w.after_cancel(job)
         if timeout:
             w.after_cancel(timeout)
+
+
+def window_size(window):
+    if window.state() == "normal" and window.winfo_ismapped() and not window.attributes("-fullscreen"):
+        width, height = window.winfo_width(), window.winfo_height()
+        if width > 1 and height > 1:
+            return width, height
+
+
+def resize_window(window, width, height):
+    sw, sh = window.winfo_screenwidth(), window.winfo_screenheight()
+    width = min(max(600, width), max(1, sw - 24))
+    height = min(max(400, height), max(1, sh - 90))
+    window.geometry(f"{width}x{height}+{(sw - width) // 2}+{(sh - height) // 2}")
 
 
 def placement(window):
