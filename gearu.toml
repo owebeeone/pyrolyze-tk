@@ -15,11 +15,4 @@ manifest = "pyproject.toml"
 checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
-github_notes = """
-The Tk backend {tag} supports reactive windows, close requests and minimum
-sizes. With PyRolyze 0.1.4, `mount_root` also supports composite containers
-and forwarded mounts. Set `allow_empty_root=True` to let a running app
-temporarily render no root. The default behavior is unchanged.
-
-[Tk quickstart](https://github.com/owebeeone/pyrolyze-tk/blob/{tag}/README.md)
-"""
+github_notes = "pyrolyze-tk {tag} adds the Gryth desktop provider, interactive motion and reactive Magic Tabs titles with PyRolyze 0.1.5."
