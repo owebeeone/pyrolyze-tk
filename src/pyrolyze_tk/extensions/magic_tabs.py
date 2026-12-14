@@ -7,6 +7,7 @@ from tkinter import Event
 from tkinter.ttk import Frame, Notebook
 from typing import Literal
 
+from pyrolyze.api import use_grip
 from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, TabId, Workbench
 from pyrolyze.windows import Window
@@ -229,7 +230,8 @@ def FloatingTab(workbench: Workbench, host: Floating) -> None:
     Key the outlet loop by the Floating object. The content still uses the
     logical tab ID, and only the current host can request close or re-docking.
     """
-    tab = host.tab
+    state = use_grip(workbench._presentation_ref())
+    tab = state.current_tab(host)
     with Window(tab.title, on_close_requested=partial(_request_close, workbench, host)):
         with Tk.CTtkFrame(motion=Motion.OFF, on_mount=partial(_hold_content, workbench, tab.id)):
             advertise_mount(tab.mount_name, target=Tk.mounts.pack(fill="both", expand=True), expose=True)

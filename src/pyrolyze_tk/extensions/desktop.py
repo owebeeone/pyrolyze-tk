@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from PIL import ImageTk
+from pyrolyze.api import use_grip
 from pyrolyze.api import (
     advertise_mount,
     keyed,
@@ -132,7 +133,8 @@ def DockedTabs(board, state):
 
 @pyrolyze
 def _FloatingPage(board, child):
-    with Window(child.tab.title, on_close_requested=partial(board.request_window_close, child)):
+    state = use_grip(board._presentation_ref())
+    with Window(state.current_tab(child).title, on_close_requested=partial(board.request_window_close, child)):
         with Tk.CFrame(motion=Motion.OFF):
             with mount(Tk.mounts.pack(fill="x")):
                 Tk.CFrame(on_mount=partial(board.host.attach_caption, child), on_unmount=board.host.detach_caption)
