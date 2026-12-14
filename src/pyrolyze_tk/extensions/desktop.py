@@ -189,9 +189,93 @@ def _window_scheme(window, palette):
         pass
 
 
+class _CaptionGrip(tk.Toplevel):
+    """A tool owned by the floating window, confined to its Win32 caption.
+
+    Tk cannot place child widgets outside the client area. Only the grip is
+    borderless. The owner keeps the system menu, caption buttons and frame.
+    """
+
+    def __init__(self, window, metrics):
+        super().__init__(window)
+        self.withdraw()
+        self.overrideredirect(True)
+        self.metrics = metrics
+        self.bind("<Map>", self._own, add=True)
+        self.protocol(
+            "WM_DELETE_WINDOW", lambda: window.tk.call(window.protocol("WM_DELETE_WINDOW"))
+        )
+        self.bindings = [
+            (event, window.bind(event, self.follow, add=True))
+            for event in ("<Configure>", "<Map>", "<Unmap>")
+        ]
+
+    def _own(self, event):
+        if event.widget is not self:
+            return
+        # Tk's override-redirect wrapper ignores wm transient on Windows.
+        # Assign the native owner on each map, never global topmost status.
+        import ctypes as c
+
+        user = c.windll.user32
+        user.GetAncestor.restype = c.c_void_p
+        owner = user.GetAncestor(c.c_void_p(self.master.winfo_id()), 2)
+        popup = user.GetAncestor(c.c_void_p(self.winfo_id()), 2)
+        set_long = getattr(user, "SetWindowLongPtrW", user.SetWindowLongW)
+        set_long.restype = c.c_void_p
+        set_long(c.c_void_p(popup), -8, c.c_void_p(owner))  # GWLP_HWNDPARENT
+        self.lift(self.master)
+
+    def follow(self, event=None):
+        w = self.master
+        if event is not None and event.widget is not w:
+            return
+        if (not w.winfo_ismapped() or w.state() not in ("normal", "zoomed")
+                or w.attributes("-fullscreen")):
+            self.withdraw()
+            return
+        height, buttons = self.metrics()
+        width = 116
+        # The origin is the top left of the client, below the caption.
+        x = w.winfo_rootx() + w.winfo_width() - buttons - width - 12
+        y = w.winfo_rooty() - height + (2 if w.state() == "zoomed" else 0)
+        self.geometry(f"{width}x{height - 4}+{x}+{y}")
+        if self.state() == "withdrawn":
+            self.deiconify()
+
+    def destroy(self):
+        for event, binding in self.bindings:
+            self.master.unbind(event, binding)
+        super().destroy()
+
+
+def _caption_grip(window):
+    import ctypes as c
+
+    user = c.windll.user32
+    if (window.overrideredirect() or window.attributes("-toolwindow")
+            or not hasattr(user, "GetSystemMetricsForDpi")):
+        return None
+
+    def metrics():
+        # Tk coordinates already use the process's DPI awareness.
+        dpi = user.GetDpiForWindow(c.c_void_p(window.winfo_id())) or 96
+        height = user.GetSystemMetricsForDpi(4, dpi)  # SM_CYCAPTION
+        buttons = round(3 * 46 * dpi / 96)
+        return height, buttons
+
+    height, buttons = metrics()
+    if height < 20:
+        return None
+    width, minimum = window.minsize()
+    window.minsize(max(width, buttons + 270), minimum)
+    return _CaptionGrip(window, metrics)
+
+
 class Surface(PanelSurface):
     def __init__(self, w, m):
         super().__init__(w, m)
+        self.caption = None
         self.body = tk.Canvas(w, highlightthickness=0)
         self.body.place(relwidth=1, relheight=1)
         if self.kind == "bar":
@@ -228,7 +312,11 @@ class Surface(PanelSurface):
     def create_header(self):
         window = self.window()
         self.unified = False
-        if window.tk.call("tk", "windowingsystem") == "aqua":
+        system = window.tk.call("tk", "windowingsystem")
+        self.caption = _caption_grip(window) if system == "win32" else None
+        if self.caption is not None:
+            self.unified = True
+        if system == "aqua":
             try:
                 masks = window.tk.splitlist(
                     window.tk.call("wm", "attributes", window, "-stylemask")
@@ -248,7 +336,7 @@ class Surface(PanelSurface):
                 # Aqua Tk 8.6 lacks the full-size content style.
                 pass
         return tk.Label(
-            self.widget,
+            self.caption or self.widget,
             cursor="hand2",
             anchor="w",
             padx=10,
@@ -257,7 +345,11 @@ class Surface(PanelSurface):
         )
 
     def remove_header(self):
-        self.float_header.destroy()
+        if self.caption is not None:
+            self.caption.destroy()
+            self.caption = None
+        else:
+            self.float_header.destroy()
 
     def place_float(self, point):
         w = self.window()
@@ -279,7 +371,12 @@ class Surface(PanelSurface):
             self.float_header.configure(
                 text=self.header_text, bg=self.t.accent, fg=self.t.on_accent
             )
-            if self.unified:
+            if self.caption is not None:
+                self.header_height = top = 0
+                self.float_header.configure(text="⠿  Drag to dock", anchor="center")
+                self.float_header.pack(expand=True, fill="both")
+                self.caption.follow()
+            elif self.unified:
                 self.header_height = top = max(32, top)
                 self.float_header.configure(text="⠿  Drag to dock", anchor="center")
                 self.float_header.place(
@@ -475,6 +572,8 @@ class Surface(PanelSurface):
 
     def close(self):
         self.shell.backdrop.detach(self.widget)
+        if self.caption is not None and self.caption.winfo_exists():
+            self.remove_header()
         for w in (
             self.body,
             self.scroll,

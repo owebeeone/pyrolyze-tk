@@ -73,6 +73,7 @@ class TkDocking:
         self._closing = False
         self._press: tuple[DockDrag, Notebook | Label, tuple[int, int]] | None = None
         self._dragging = False
+        self._transparent: list[tuple[Toplevel, float]] = []
         self._pending: DropCue | None = None
         self._painted: DropCue | None = None
         self._markers: list[Frame] = []
@@ -415,7 +416,11 @@ class TkDocking:
                 self.workbench.request_window_close(host)
                 return "break"
 
-            header.winfo_toplevel().bind(self._close_key, close_window, add=True)
+            window = header.winfo_toplevel()
+            window.bind(self._close_key, close_window, add=True)
+            # A caption grip can live in a tool window owned by the tab.
+            if window.overrideredirect() and isinstance(window.master, Toplevel):
+                window.master.bind(self._close_key, close_window, add=True)
         header.bind("<ButtonPress-1>", begin)
         header.bind("<B1-Motion>", self._motion)
         header.bind("<ButtonRelease-1>", self._release)
@@ -423,14 +428,46 @@ class TkDocking:
         header.bind("<Unmap>", self._cancel_event)
         header.bind("<FocusOut>", self._cancel_event)
 
+    def _expose_destination(self, header: Label | Notebook) -> None:
+        import ctypes as c
+
+        grip = header.winfo_toplevel()
+        windows = [grip]
+        if grip.overrideredirect() and isinstance(grip.master, Toplevel):
+            windows.append(grip.master)
+        capture = c.windll.user32.GetCapture
+        capture.restype = c.c_void_p
+        original = capture()
+        hidden = self._transparent = [(w, w.attributes("-alpha")) for w in windows]
+
+        def check_capture() -> None:
+            # Losing native capture does not necessarily move keyboard focus.
+            if self._transparent is hidden and self._root is not None:
+                if capture() != original:
+                    self.cancel()
+                else:
+                    self._root.after(32, check_capture)
+
+        try:
+            for window in windows:
+                window.attributes("-alpha", 0)
+        except TclError:
+            self.cancel()
+            raise
+        if original:
+            check_capture()
+
     def _motion(self, event: Event) -> str | None:
         if self._press is None:
             return None
         if self._closing:
             return "break"
-        drag, _, start = self._press
+        drag, header, start = self._press
         point = event.x_root, event.y_root
         if self._dragging or abs(point[0] - start[0]) + abs(point[1] - start[1]) >= 6:
+            if (not self._dragging and isinstance(drag.source, Floating)
+                    and header.tk.call("tk", "windowingsystem") == "win32"):
+                self._expose_destination(header)
             self._dragging = True
             self._clear_pointer(point)
             cue = self._resolve(drag, point)
@@ -463,8 +500,13 @@ class TkDocking:
             self._clear_pointer((event.x_root, event.y_root))
             current = self._resolve(drag, (event.x_root, event.y_root))
             eligible = painted is not None and self._strokes_exposed(painted)
+            hidden, self._transparent = self._transparent, []
             self.cancel()
-            drag.release(painted if eligible else None, current)
+            try:
+                drag.release(painted if eligible else None, current)
+            finally:
+                if hidden and drag.source in self.workbench.presentation.floating:
+                    self._restore_windows(hidden)
         else:
             self.cancel()
             if not isinstance(notebook, Notebook) or not isinstance(drag.source, str):
@@ -486,7 +528,15 @@ class TkDocking:
             return "break"
         return None
 
+    @staticmethod
+    def _restore_windows(windows: list[tuple[Toplevel, float]]) -> None:
+        for window, alpha in windows:
+            if window.winfo_exists():
+                window.attributes("-alpha", alpha)
+
     def cancel(self) -> None:
+        hidden, self._transparent = self._transparent, []
+        self._restore_windows(hidden)
         if self._press:
             for pane in self._panes.values():
                 if pane.strip:
