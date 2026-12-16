@@ -3,13 +3,13 @@
 from dataclasses import dataclass, field, replace
 from functools import partial
 from tkinter import Event, Frame, Label, Listbox, Menu, TclError, Toplevel
-from tkinter.ttk import Button, Notebook, Scrollbar
+from tkinter.ttk import Button, Notebook, Scrollbar, Style
 
 from pyrolyze.magic_tabs import Arrangement, Floating, PaneBounds, Rejected, TabId, Workbench, tab_choice_labels
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, PaneHit, TabHit, contains, cue_strokes
 
-from ._tab_strip import set_strip_colors, style_scrollbar, style_strip, tab_widths
+from ._tab_strip import scale_strip, set_strip_colors, style_scrollbar, style_strip, tab_font, tab_widths
 from ._tab_motion import Strip
 from pyrolyze_tk import motion
 
@@ -59,6 +59,7 @@ class TkDocking:
     def __init__(self, workbench: Workbench) -> None:
         self.workbench = workbench
         self._tab_colors: dict[str, str] | None = None
+        self._tab_scale: tuple[float, float] | None = None
         self._splitters = Splitters(workbench)
         self._handles: list[Frame] = []
         self._root: Frame | None = None
@@ -81,6 +82,23 @@ class TkDocking:
         self._badge: Toplevel | None = None
         self._hovered: PaneHit | None = None
         self._exposed: set[Frame] = set()
+
+    def set_tab_scale(self, zoom: float, font_scale: float) -> None:
+        self._tab_scale = zoom, font_scale
+        for pane in self._panes.values():
+            self._scale(pane)
+        self._schedule()
+
+    def _scale(self, pane: _Pane) -> None:
+        if self._tab_scale is None:
+            return
+        scale_strip(pane.notebook, *self._tab_scale)
+        if isinstance(pane, _ChooserPane):
+            font = tab_font(pane.notebook)
+            style = str(pane.notebook.cget("style")) + ".TButton"
+            Style(pane.button).configure(style, font=font)
+            pane.button.configure(style=style)
+            pane.choices.configure(font=font)
 
     def set_tab_colors(self, colors: dict[str, str]) -> None:
         """Apply a palette to current and future tab strips on this workbench."""
@@ -154,6 +172,7 @@ class TkDocking:
         pane = (self._chooser_pane(region, notebook, pages) if self.workbench.show_tab_chooser
                 else _Pane(notebook, pages))
         self._panes[region] = pane
+        self._scale(pane)
         if self._tab_colors is not None:
             set_strip_colors(pane.notebook, self._tab_colors)
         owner = motion.state(notebook)
@@ -258,8 +277,11 @@ class TkDocking:
     @staticmethod
     def _shorten(widget, label: str, width: int) -> str:
         """Keep both the beginning and any distinguishing suffix in view."""
+        font = (Style(widget).lookup(str(widget.cget("style")) or "TButton", "font")
+                if isinstance(widget, Button) else widget.cget("font"))
+
         def fits(text: str) -> bool:
-            return int(widget.tk.call("font", "measure", "TkDefaultFont", text)) <= width
+            return int(widget.tk.call("font", "measure", font or "TkDefaultFont", text)) <= width
 
         if fits(label):
             return label
@@ -365,19 +387,20 @@ class TkDocking:
 
     @staticmethod
     def _on_close(pane: _Pane, tab_id: TabId, event: Event) -> bool:
+        scale = getattr(pane.notebook, "_magic_tabs_scale", 1.0)
         if pane.strip and pane.strip.moves:
             bounds = pane.strip.display.get(tab_id)
             if bounds is None:
                 return False
             x, y, w, h = bounds
-            return abs(event.x - x - w + 16) <= 8 and abs(event.y - y - h / 2) <= 8
+            return abs(event.x - x - w + 16 * scale) <= 8 * scale and abs(event.y - y - h / 2) <= 8 * scale
         # Probe the actual ttk slots, including any theme-specific insets.
         book = pane.notebook
         index = _native_index(book, event.x, event.y)
         return (index is not None and pane.pages.get(book.tabs()[index]) == tab_id
-                and _native_index(book, event.x + 7, event.y) == index
-                and _native_index(book, event.x + 24, event.y) != index
-                and 5 <= event.y <= 22)
+                and _native_index(book, event.x + round(7 * scale), event.y) == index
+                and _native_index(book, event.x + round(24 * scale), event.y) != index
+                and round(5 * scale) <= event.y <= round(22 * scale))
 
     def _begin(self, region: str, event: Event) -> str | None:
         self.cancel()

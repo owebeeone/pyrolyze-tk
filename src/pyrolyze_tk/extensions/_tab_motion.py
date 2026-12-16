@@ -12,6 +12,8 @@ from pyrolyze.magic_tabs.drag import PaneHit, TabHit, contains
 from pyrolyze_tk import motion
 from pyrolyze_tk.motion import Move, Rect
 
+from ._tab_strip import tab_font
+
 
 class Strip:
     def __init__(self, owner: motion.Controller, pages: dict[str, TabId], measure: Callable[[], PaneHit | None]):
@@ -122,6 +124,8 @@ class Strip:
         if "canvas" in colors:
             cv.configure(background=colors["canvas"])
         cv.delete("all")
+        scale = getattr(self.book, "_magic_tabs_scale", 1.0)
+        font = tab_font(self.book)
         for page in self.paint_order():
             x,y,w,h = self.display[self.pages[page]]
             selected = page == self.book.select()
@@ -134,14 +138,14 @@ class Strip:
             if getattr(self.book, "_magic_tabs_closable", False) and selected:
                 ink = colors.get("selected_text", "white")
                 for dy in (-4, 4):
-                    cv.create_line(x+w-20, y+h//2-dy, x+w-12, y+h//2+dy, fill=ink)
+                    cv.create_line(x+w-20*scale, y+h//2-dy*scale, x+w-12*scale, y+h//2+dy*scale, fill=ink)
             grip = colors.get("selected_grip", "#adcdf0") if selected else colors.get("grip", "#607995")
             for dx in (10,14):
                 for dy in (-4,0,4):
-                    cy = y+h//2+dy
-                    cv.create_rectangle(x+dx,cy,x+dx+2,cy+2,fill=grip,outline="")
-            cv.create_text(x+20,y+h//2,anchor="w",text=self.book.tab(page,"text"),
-                           fill=colors.get("selected_text", "white") if selected else colors.get("text", "#1f3853"),font="TkDefaultFont")
+                    cy = y+h//2+dy*scale
+                    cv.create_rectangle(x+dx*scale,cy,x+(dx+2)*scale,cy+2*scale,fill=grip,outline="")
+            cv.create_text(x+20*scale,y+h//2,anchor="w",text=self.book.tab(page,"text"),
+                           fill=colors.get("selected_text", "white") if selected else colors.get("text", "#1f3853"),font=font)
 
     def index(self, x: int, y: int) -> int:
         for page in reversed(self.paint_order()):
