@@ -32,6 +32,48 @@ from pyrolyze.desktop import PanelSurface
 display_name = "Tk"
 
 
+def focus_tab(docking, tab_id, region, caption):
+    """Wait for the selected page to map before restoring keyboard focus."""
+    if caption is not None:
+        page = window = caption.window()
+    else:
+        pane = docking._panes.get(region)
+        if pane is None:
+            return False
+        selected = pane.notebook.select()
+        if pane.pages.get(selected) != tab_id:
+            return False
+        page = pane.notebook.nametowidget(selected)
+        window = page.winfo_toplevel()
+    if window.state() == "iconic":
+        window.deiconify()
+    if not page.winfo_viewable():
+        return False
+    window.lift()
+
+    # The draggable header participates in normal keyboard traversal.
+    # A Windows action should restore the input control below it.
+    header = caption.float_header if caption else None
+
+    def in_page(widget):
+        if (widget is None or widget is header or widget.winfo_toplevel() != window
+                or not widget.winfo_viewable()):
+            return False
+        while widget is not window:
+            widget = widget.master
+            if widget is page:
+                return True
+        return False
+
+    target = window.focus_lastfor()
+    if not in_page(target):
+        target = page.tk_focusNext()
+        if header is not None and target is header:
+            target = header.tk_focusNext()
+    (target if in_page(target) else page).focus_set()
+    return True
+
+
 @pyrolyze
 def panel(owner):
     Tk.CFrame(on_mount=owner.attach, on_unmount=owner.detach)
