@@ -198,14 +198,18 @@ def surface(board, state):
         # The menu and rail request their widths after mounting. Keep pack
         # in charge of both containers so it propagates those requests.
         with Tk.CFrame(motion=Motion.OFF):
-            with mount(Tk.mounts.pack(fill="y", side="left")):
-                with Tk.CFrame(motion=Motion.OFF):
-                    with mount(Tk.mounts.pack(fill="x")):
-                        Tk.CFrame(on_mount=host.bar.attach, on_unmount=host.bar.detach)
-                    with mount(Tk.mounts.pack(fill="both", expand=True)):
-                        Tk.CFrame(
-                            on_mount=host.sidebar.attach, on_unmount=host.sidebar.detach
-                        )
+            if getattr(host, "menu_only", False):
+                with mount(Tk.mounts.pack(fill="x")):
+                    Tk.CFrame(on_mount=host.bar.attach, on_unmount=host.bar.detach)
+            else:
+                with mount(Tk.mounts.pack(fill="y", side="left")):
+                    with Tk.CFrame(motion=Motion.OFF):
+                        with mount(Tk.mounts.pack(fill="x")):
+                            Tk.CFrame(on_mount=host.bar.attach, on_unmount=host.bar.detach)
+                        with mount(Tk.mounts.pack(fill="both", expand=True)):
+                            Tk.CFrame(
+                                on_mount=host.sidebar.attach, on_unmount=host.sidebar.detach
+                            )
             with mount(Tk.mounts.pack(fill="both", expand=True)):
                 with DockedTabs(board, state):
                     for region in keyed(state.regions, key=lambda r: r.id):
@@ -253,11 +257,12 @@ class _CaptionGrip(tk.Toplevel):
     borderless. The owner keeps the system menu, caption buttons and frame.
     """
 
-    def __init__(self, window, metrics):
+    def __init__(self, window, metrics, *, leading=False):
         super().__init__(window)
         self.withdraw()
         self.overrideredirect(True)
         self.metrics = metrics
+        self.leading = leading
         self.bind("<Map>", self._own, add=True)
         self.protocol(
             "WM_DELETE_WINDOW", lambda: window.tk.call(window.protocol("WM_DELETE_WINDOW"))
@@ -294,7 +299,8 @@ class _CaptionGrip(tk.Toplevel):
         height, buttons = self.metrics()
         width = 116
         # The origin is the top left of the client, below the caption.
-        x = w.winfo_rootx() + w.winfo_width() - buttons - width - 12
+        x = (w.winfo_rootx() if self.leading else
+             w.winfo_rootx() + w.winfo_width() - buttons - width - 12)
         y = w.winfo_rooty() - height + (2 if w.state() == "zoomed" else 0)
         self.geometry(f"{width}x{height - 4}+{x}+{y}")
         if self.state() == "withdrawn":
@@ -306,7 +312,7 @@ class _CaptionGrip(tk.Toplevel):
         super().destroy()
 
 
-def _caption_grip(window):
+def _caption_grip(window, *, leading=False):
     import ctypes as c
 
     user = c.windll.user32
@@ -326,7 +332,7 @@ def _caption_grip(window):
         return None
     width, minimum = window.minsize()
     window.minsize(max(width, buttons + 270), minimum)
-    return _CaptionGrip(window, metrics)
+    return _CaptionGrip(window, metrics, leading=leading)
 
 
 class _Header:
@@ -684,6 +690,74 @@ class Surface(_Header, PanelSurface):
         m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
         if m.winfo_exists():
             b.wait_window(m)
+
+
+class TitleMenu(PanelSurface):
+    """Use an owned caption button on Windows, a compact toolbar elsewhere."""
+
+    menu = Surface.menu
+    focus = Surface.focus
+    focus_control = Surface.focus_control
+
+    def __init__(self, widget, mount):
+        super().__init__(widget, mount)
+        self.overlay = None
+        window = self.window()
+        self.caption = (
+            _caption_grip(window, leading=True)
+            if window.tk.call("tk", "windowingsystem") == "win32" else None
+        )
+        button = tk.Button(
+            self.caption or widget, command=lambda: self.invoke("menu"),
+            relief="flat", bd=0, padx=8, cursor="hand2", takefocus=True,
+        )
+        button.pack(side="left", fill="both", expand=self.caption is not None)
+        self.controls["menu"] = button
+        if self.caption is not None:
+            widget.pack_forget()
+
+    def window(self):
+        return self.widget.winfo_toplevel()
+
+    def refresh(self):
+        self.t = self.shell.appearance.palette
+        self.items = {item.id: item for item in self.mount.items()}
+        item = self.items["menu"]
+        _window_scheme(self.window(), self.t)
+        self.widget.configure(bg=self.t.canvas)
+        self.controls["menu"].configure(
+            text="☰  " + item.label, bg=self.t.canvas, fg=self.t.text,
+            activebackground=self.t.panel, activeforeground=self.t.text,
+            font=("TkDefaultFont", -13),
+            state="normal" if item.enabled else "disabled",
+        )
+        if self.caption is not None:
+            self.caption.follow()
+        if getattr(self.shell, "navigation_overlay", False):
+            if self.overlay is None:
+                self.overlay = tk.Frame(self.window())
+                self.shell.sidebar.attach(self.overlay)
+            width = self.shell.rail_width()
+            visible = self.shell.overlay_width()
+            top = (0 if self.caption is not None else
+                   self.widget.winfo_rooty() - self.window().winfo_rooty() + self.widget.winfo_height())
+            if visible:
+                self.overlay.place(x=visible - width, y=top, width=width,
+                                   relheight=1, height=-top)
+                self.overlay.lift()
+            else:
+                self.overlay.place_forget()
+
+    def close(self):
+        if self.overlay is not None:
+            self.shell.sidebar.detach(self.overlay)
+            self.overlay.destroy()
+            self.overlay = None
+        if self.caption is not None:
+            self.caption.destroy()
+        else:
+            self.controls["menu"].destroy()
+        self.controls.clear()
 
 
 def run(root, host, seconds):
