@@ -243,7 +243,9 @@ finally:
 desk = Workbench(("left", "right"), bind, allow_detach=True, on_closed=on_closed, show_tab_chooser=True)
 show()
 try:
-    window.geometry("500x400")
+    # Leave room for the selected descriptor even with wide system fonts.
+    # Fourteen tabs still overflow the left pane, as checked below.
+    window.geometry("620x400")
     ids = [open_inspector("Same" if i < 2 else "Project " + str(i)) for i in range(14)]
     flush()
     button, = (child for child in left.master.winfo_children() if isinstance(child, ttk.Button))
