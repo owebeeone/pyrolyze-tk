@@ -67,7 +67,7 @@ def main() -> None:
     wheel, sdist = artifact("*.whl"), artifact("*.tar.gz")
     run(uv_run(BUILD_PYTHON, ["twine==7.0.0"]) + ["-m", "twine", "check", "--strict", wheel, sdist])
     for python in PYTHONS:
-        run(uv_run(python, [wheel, *TEST_REQUIREMENTS]) + ["-m", "pytest", "-q", "-p", "no:cacheprovider"])
+        run(uv_run(python, [f"{wheel}[desktop]", *TEST_REQUIREMENTS]) + ["-m", "pytest", "-q", "-p", "no:cacheprovider"])
     with tempfile.TemporaryDirectory() as outside:
         for distribution in (wheel, sdist):
             run(uv_run(BUILD_PYTHON, [distribution]) + ["-I", "-c", SMOKE], cwd=Path(outside))
