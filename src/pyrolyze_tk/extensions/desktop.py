@@ -17,9 +17,9 @@ from pyrolyze.api import (
     use_effect,
     use_memo,
 )
-from pyrolyze.magic_tabs import FloatingOutlet
+from pyrolyze.magic_tabs import FloatingOutlet, workbench_icon
 from pyrolyze.motion import Motion
-from pyrolyze.windows import Window, child_windows
+from pyrolyze.windows import Window, child_windows, window_icon
 from pyrolyze_tk.extensions._tab_docking import TkDocking
 from pyrolyze_tk.extensions._tab_strip import style_scrollbar
 from pyrolyze_tk.extensions.magic_tabs import _hold_content, _Pane
@@ -219,6 +219,7 @@ def surface(board, state):
                                 target=mount_key(tab.mount_name),
                                 expose=True,
                             )
+        advertise_mount(workbench_icon, target=window_icon, expose=True)
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):
@@ -713,6 +714,7 @@ class TitleMenu(PanelSurface):
         )
         button.pack(side="left", fill="both", expand=self.caption is not None)
         self.controls["menu"] = button
+        self.icon_binding = window.bind("<<WindowIconChanged>>", self._icon_changed, add="+")
         if self.caption is not None:
             widget.pack_forget()
 
@@ -725,8 +727,11 @@ class TitleMenu(PanelSurface):
         item = self.items["menu"]
         _window_scheme(self.window(), self.t)
         self.widget.configure(bg=self.t.canvas)
+        icon_image = getattr(self.window(), "icon_image", None)
+        self.icon = icon_image(24) if icon_image else None  # Tk keeps no reference.
         self.controls["menu"].configure(
-            text="☰  " + item.label, bg=self.t.canvas, fg=self.t.text,
+            image=self.icon or "", compound="left",
+            text=("  " if self.icon else "☰  ") + item.label, bg=self.t.canvas, fg=self.t.text,
             activebackground=self.t.panel, activeforeground=self.t.text,
             font=("TkDefaultFont", -13),
             state="normal" if item.enabled else "disabled",
@@ -748,7 +753,13 @@ class TitleMenu(PanelSurface):
             else:
                 self.overlay.place_forget()
 
+    def _icon_changed(self, event):
+        # Toplevel bindings also receive events from the widgets inside it.
+        if event.widget is self.window() and self.controls:
+            self.refresh()
+
     def close(self):
+        self.window().unbind("<<WindowIconChanged>>", self.icon_binding)
         if self.overlay is not None:
             self.shell.sidebar.detach(self.overlay)
             self.overlay.destroy()

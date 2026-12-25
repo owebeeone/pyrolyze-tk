@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from tkinter import Misc, Toplevel, Widget
+from tkinter import Misc, PhotoImage, Toplevel, Widget
+from typing import TYPE_CHECKING
 
 from pyrolyze.backends.model import TypeRef, UiParamSpec, UiWidgetSpec
 from pyrolyze.backends.windows import make_window_specs
+
+if TYPE_CHECKING:
+    from pyrolyze.backends.windows import WindowIconImages
 
 
 class TkWindow(Toplevel):
@@ -25,6 +29,10 @@ class TkWindow(Toplevel):
         self._center_job: str | None = None
         self._windows: tuple[TkWindow, ...] = ()
         self._on_close_requested: Callable[[], None] | None = None
+        self._icon_node: WindowIconImages | None = None
+        self._own_icon: tuple[PhotoImage, ...] = ()
+        self._inherited_icon: tuple[PhotoImage, ...] = ()
+        self._icon: tuple[PhotoImage, ...] = ()
         self.protocol("WM_DELETE_WINDOW", self._request_close)
 
     def set_title(self, title: str) -> None:
@@ -100,11 +108,45 @@ class TkWindow(Toplevel):
         for window in self._windows:
             window.present()
 
+    def sync_icon(self, icons: Sequence[WindowIconImages]) -> None:
+        self._icon_node = icons[0] if icons else None
+        self._own_icon = tuple(PhotoImage(master=self, file=path) for path in icons[0].images) if icons else ()
+        self._show_icon()
+
+    def detach_icon(self, icon: WindowIconImages) -> None:
+        if self._icon_node is icon:
+            self.sync_icon(())
+
+    def _inherit_icon(self, icon: tuple[PhotoImage, ...]) -> None:
+        self._inherited_icon = icon
+        self._show_icon()
+
+    def _show_icon(self) -> None:
+        previous, self._icon = self._icon, self._own_icon or self._inherited_icon
+        if self._icon:
+            self.iconphoto(False, *self._icon)
+        elif previous:
+            self.iconbitmap("")
+        self.event_generate("<<WindowIconChanged>>")
+        for window in self._windows:
+            window._inherit_icon(self._icon)
+
+    def icon_image(self, size: int) -> PhotoImage | None:
+        """Return the shown icon scaled to at most ``size`` pixels, or None."""
+        if not self._icon:
+            return None
+        fitting = [image for image in self._icon if image.width() <= size]
+        if fitting:
+            return max(fitting, key=lambda image: image.width())
+        image = min(self._icon, key=lambda image: image.width())
+        return image.subsample(-(-image.width() // size))
+
     def sync_windows(self, windows: Sequence[TkWindow]) -> None:
         previous, self._windows = self._windows, tuple(windows)
         for window in self._windows:
             if window not in previous:
                 window.transient(self)
+                window._inherit_icon(self._icon)
                 if self._shown:
                     window.present()
 
