@@ -15,4 +15,9 @@ manifest = "pyproject.toml"
 checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
-github_notes = "pyrolyze-tk {tag} supports overlay navigation, restores focus to tab content, and scales tab labels and hit targets with desktop settings."
+github_notes = """
+pyrolyze-tk {tag} adds window icons. It requires PyRolyze 0.1.7.
+
+- Windows can show an application icon, which also appears on the menu button.
+- Pending ttk theme events are drained before a native window closes.
+"""
