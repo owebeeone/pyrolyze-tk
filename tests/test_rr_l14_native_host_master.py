@@ -31,6 +31,20 @@ def two_hosts() -> Iterator[tuple[NativeTkinterHost, NativeTkinterHost]]:
             host.close()
 
 
+def test_close_delivers_pending_theme_change_before_next_host_runs(two_hosts):
+    from tkinter import ttk
+
+    old, replacement = two_hosts
+    old.root.update_idletasks()
+    delivered = []
+    old.root.bind("<<ThemeChanged>>", lambda event: delivered.append(event.widget))
+    ttk.Style(old.root).configure("Reload.TLabel", foreground="blue")
+    assert not delivered
+    old.close()
+    assert old.root in delivered
+    replacement.root.update_idletasks()
+
+
 def _label(text: str, slot: str) -> UIElement:
     return UIElement(kind="ttk_Label", props={"text": text}, slot_id=slot, call_site_id=1)
 

@@ -53,6 +53,7 @@ class NativeTkinterHost:
     root_widget: Any | None = None
     _shown: bool = False
     _root_is_empty: bool = False
+    _closed: bool = False
 
     @property
     def windows(self) -> tuple[Any, ...]:
@@ -97,8 +98,9 @@ class NativeTkinterHost:
         ``on_unmount`` handlers run while their widgets still exist. Handler
         errors are raised after the root is destroyed.
         """
-        if self.root is None:
+        if self.root is None or self._closed:
             return
+        self._closed = True
         root_node = self.root_node
         self.root_node = None
         self.root_widget = None
@@ -108,10 +110,16 @@ class NativeTkinterHost:
             if root_node is not None:
                 self.engine.unmount(root_node)
         finally:
+            # ttk schedules ThemeChanged at idle. Tk roots on this thread
+            # share an event queue, so a replacement host could otherwise
+            # dispatch it against a destroyed application. Leave timers alone.
             try:
-                self.root.destroy()
-            except Exception:
-                pass
+                self.root.update_idletasks()
+            finally:
+                try:
+                    self.root.destroy()
+                except Exception:
+                    pass
 
 
 def create_host(title: str = "PyRolyze tkinter") -> NativeTkinterHost:
