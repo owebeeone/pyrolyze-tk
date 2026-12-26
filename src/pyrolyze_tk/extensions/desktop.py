@@ -17,9 +17,9 @@ from pyrolyze.api import (
     use_effect,
     use_memo,
 )
-from pyrolyze.magic_tabs import FloatingOutlet, workbench_icon
+from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
-from pyrolyze.windows import Window, child_windows, window_icon
+from pyrolyze.windows import Window, child_windows
 from pyrolyze_tk.extensions._tab_docking import TkDocking
 from pyrolyze_tk.extensions._tab_strip import style_scrollbar
 from pyrolyze_tk.extensions.magic_tabs import _hold_content, _Pane
@@ -219,7 +219,6 @@ def surface(board, state):
                                 target=mount_key(tab.mount_name),
                                 expose=True,
                             )
-        advertise_mount(workbench_icon, target=window_icon, expose=True)
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):

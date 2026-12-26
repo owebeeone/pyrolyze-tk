@@ -211,8 +211,12 @@ try:
     strip.canvas.event_generate("<ButtonRelease-1>", x=x+w//2, y=10)
     flush()
     assert desk.snapshot.active == c
-    x = strip.display[c][0]
     assert isinstance(desk.move(c,region="left"), Applied)
+    # The previous move may advance while Tk measures the new native order.
+    # Compare with the frame the retargeted animation actually starts from.
+    flush()
+    assert strip.targets[c][0] == start
+    x = strip.moves[c].start[0]
     wait(130)
     assert x < strip.display[c][0] < start, (x, strip.display, start, strip.paused, strip.targets)
     wait(650)
@@ -435,7 +439,7 @@ def hit(notebook, index):
         for x in range(notebook.winfo_width()):
             if notebook.tk.call(str(notebook), "index", f"@{x},{y}") == index:
                 return x, y
-    raise AssertionError(right.tabs())
+    raise AssertionError((index, notebook.tabs(), notebook.winfo_geometry()))
 
 
 def click(notebook, index, button=1):
@@ -520,6 +524,9 @@ try:
     assert desk.snapshot is before and context(page(left)) == "first"
     assert before.regions[0].tabs[0].id == second
 
+    # Keep all three native tabs visible for the stale-click test. At the
+    # default width the third tab can scroll tab zero out of the hit area.
+    window.geometry("1200x450")
     open_inspector("third")
     flush()
     left.focus_force()
