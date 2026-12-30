@@ -1,7 +1,7 @@
 # fmt: off
 #@pyrolyze
 # fmt: on
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 import tkinter as tk
 from tkinter import ttk
@@ -428,9 +428,71 @@ class Caption(_Header):
             self.widget.pack_forget()
 
 
+class SliderRow(tk.Frame):
+    """A native integer track. Only user changes invoke the panel action."""
+
+    def __init__(self, body, surface, key):
+        super().__init__(body)
+        self.surface = surface
+        self.key = key
+        self.tick = tk.IntVar(self)
+        self.less = ttk.Button(self, text="−", width=2, command=lambda: self.step(-1))
+        self.more = ttk.Button(self, text="+", width=2, command=lambda: self.step(1))
+        self.track = tk.Scale(self, orient="horizontal", showvalue=False, resolution=1,
+                              variable=self.tick, command=self.changed, takefocus=True, bd=0)
+        self.less.pack(side="left")
+        self.more.pack(side="right")
+        self.track.pack(fill="both", expand=True)
+        for child in (self.track, self.less, self.more):
+            child.bind("<FocusIn>", lambda e: surface.ensure(self))
+            child.bind("<MouseWheel>", self.scroll)
+
+    def scroll(self, event):
+        self.surface.wheel(event)
+        return "break"
+
+    def step(self, direction):
+        self.track.set(self.tick.get() + direction)
+
+    def changed(self, value):
+        item = self.surface.items.get(self.key)
+        if item and int(float(value)) != round((item.value - item.minimum) / item.step):
+            self.surface.invoke(self.key, item.minimum + int(float(value)) * item.step)
+
+    def present(self, item):
+        end = round((item.maximum - item.minimum) / item.step)
+        tick = round((item.value - item.minimum) / item.step)
+        self.configure(bg=self.surface.bg)
+        self.track.configure(to=end, state="normal" if item.enabled else "disabled",
+                             bg=self.surface.bg, troughcolor=self.surface.t.panel)
+        self.tick.set(tick)
+        self.less.configure(state="normal" if item.enabled and tick > 0 else "disabled")
+        self.more.configure(state="normal" if item.enabled and tick < end else "disabled")
+
+
+def popup_choices(button):
+    surface, key = button.panel_binding
+    menu = tk.Menu(button, tearoff=False)
+    menu.flags = []
+    menu.bind("<Unmap>", lambda _: menu.after_idle(menu.destroy))
+    for choice in surface.items[key].menu_actions:
+        menu.flags.append(tk.BooleanVar(menu, value=choice.checked))
+        menu.add_checkbutton(
+            label=choice.label,
+            variable=menu.flags[-1],
+            command=partial(surface.choose, key, choice.object_name),
+        )
+    menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
+
+
 class Surface(_Header, PanelSurface):
+    supports_slider = True
+
     def __init__(self, w, m):
         super().__init__(w, m)
+        self.accessories = {}
+        self._keys = {}
+        self._unmount = {}
         self.caption = None
         self.body = tk.Canvas(w, highlightthickness=0)
         self.body.place(relwidth=1, relheight=1)
@@ -532,6 +594,67 @@ class Surface(_Header, PanelSurface):
 
     def put(self, item, box, size):
         key = item.id
+        created = key not in self.controls
+        closing = getattr(item, "close_action", None)
+        x, y, w, h = box
+        if closing or getattr(item, "copy_text", ""):
+            pad = min(48, max(1, w // 3))
+            box = x, y, max(1, w - pad), h
+            label = getattr(item, "close_label", "Close") if closing else getattr(item, "copy_label", "Copy")
+        else:
+            self._remove_accessory(key)
+            label = None
+        self._put(item, box, size)
+        c = self.controls[key]
+        self._keys[c] = key
+        c.panel_binding = self, key
+        if label is not None:
+            if key not in self.accessories:
+                btn = ttk.Button(self.body, command=partial(self.accessory, key))
+                self.accessories[key] = btn
+                btn.slot = self.body.create_window(0, 0, window=btn, anchor="nw")
+            btn = self.accessories[key]
+            btn.configure(text="×" if closing else "Copy", state="normal" if item.enabled else "disabled")
+            self.body.coords(btn.slot, x + w - pad, y)
+            self.body.itemconfigure(btn.slot, width=pad, height=h)
+        if created:
+            if unmount := getattr(item, "on_unmount", None):
+                self._unmount[c] = unmount
+            if mount := getattr(item, "on_mount", None):
+                mount(c)
+
+    def _remove_accessory(self, key):
+        button = self.accessories.pop(key, None)
+        if button is not None:
+            self.body.delete(button.slot)
+            button.destroy()
+
+    def _detach(self, c):
+        self._remove_accessory(self._keys.pop(c))
+        if unmount := self._unmount.pop(c, None):
+            unmount(c)
+
+    def choose(self, key, name):
+        item = self.items.get(key)
+        if item and item.enabled and id(self.widget) in self.shell.views:
+            for choice in getattr(item, "menu_actions", ()):
+                if choice.object_name == name:
+                    self.mount.invoke(replace(item, action=choice.action))
+                    return
+
+    def accessory(self, key):
+        # Resolve at click time so a refresh never leaves stale callbacks.
+        item = self.items.get(key)
+        if not item or not item.enabled or id(self.widget) not in self.shell.views:
+            return
+        if action := getattr(item, "close_action", None):
+            self.mount.invoke(replace(item, action=action))
+        elif text := getattr(item, "copy_text", ""):
+            self.widget.clipboard_clear()
+            self.widget.clipboard_append(text)
+
+    def _put(self, item, box, size):
+        key = item.id
         t = self.t
         x, y, w, h = box
         if self.kind == "rail":
@@ -543,6 +666,8 @@ class Surface(_Header, PanelSurface):
                     anchor="e" if item.kind == "number" else "w",
                     justify="left",
                 )
+            elif item.kind == "slider":
+                c = SliderRow(self.body, self, key)
             elif item.kind == "input":
                 c = tk.Entry(self.body)
                 c.bind("<KeyRelease>", lambda e: self.invoke(key, c.get()))
@@ -577,6 +702,9 @@ class Surface(_Header, PanelSurface):
             c.slot, width=max(1, w - 2 * border), height=max(1, h - 2 * border)
         )
         state = "normal" if item.enabled else "disabled"
+        if isinstance(c, SliderRow):
+            c.present(item)
+            return
         if isinstance(c, ttk.Button):
             c.configure(
                 style=self.button_style(item.kind, size),
@@ -654,11 +782,14 @@ class Surface(_Header, PanelSurface):
             self.scroll.place_forget()
 
     def remove(self, c):
+        self._detach(c)
         self.body.delete(c.slot)
         self.body.delete(c.frame)
         c.destroy()
 
     def close(self):
+        for control in tuple(self._keys):
+            self._detach(control)
         self.shell.backdrop.detach(self.widget)
         if self.caption is not None and self.caption.winfo_exists():
             self.remove_header()
