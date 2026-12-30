@@ -16,7 +16,7 @@ checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "python", "scripts/check_release.py"],
 ]
 github_notes = """
-pyrolyze-tk {tag} adds window icons. It requires PyRolyze 0.1.7. Desktop panels now support native sliders, check menus, copy and close actions, and control lifecycle callbacks.
+pyrolyze-tk {tag} adds window icons. It requires PyRolyze 0.1.7. Desktop panels now support native sliders, check menus, copy and close actions, and control lifecycle callbacks. The desktop extra includes an inspection canvas with pointer-centred zoom and a checkable hierarchy.
 
 - Windows can show an application icon, which also appears on the menu button.
 - Pending ttk theme events are drained before a native window closes.
